@@ -1,18 +1,23 @@
 package com.example.callblocker.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.SettingsRepository
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
+
+    companion object {
+        private const val TAG = "CallBlocker"
+    }
 
     private val settings = SettingsRepository(application)
     private val dao = AppDatabase.getInstance(application).blockedCallDao()
@@ -25,21 +30,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope, SharingStarted.WhileSubscribed(5000), BlockingAction.NOTIFY
     )
 
-    val blockedCalls: Flow<List<BlockedCall>> = dao.getAll()
+    val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll().stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
+    )
 
     val blockedCount = dao.getCount().stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), 0
     )
 
     fun setBlockingEnabled(enabled: Boolean) {
-        viewModelScope.launch { settings.setBlockingEnabled(enabled) }
+        viewModelScope.launch {
+            try {
+                settings.setBlockingEnabled(enabled)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save blocking enabled setting", e)
+            }
+        }
     }
 
     fun setBlockingMode(mode: BlockingAction) {
-        viewModelScope.launch { settings.setBlockingMode(mode) }
+        viewModelScope.launch {
+            try {
+                settings.setBlockingMode(mode)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save blocking mode", e)
+            }
+        }
     }
 
     fun clearHistory() {
-        viewModelScope.launch { dao.deleteAll() }
+        viewModelScope.launch {
+            try {
+                dao.deleteAll()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to clear history", e)
+            }
+        }
     }
 }

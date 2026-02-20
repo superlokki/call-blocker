@@ -1,32 +1,55 @@
 package com.example.callblocker.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 class SettingsRepository(private val context: Context) {
+
+    companion object {
+        private const val TAG = "CallBlocker"
+    }
 
     private object Keys {
         val BLOCKING_ENABLED = booleanPreferencesKey("blocking_enabled")
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
     }
 
-    val isBlockingEnabled: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[Keys.BLOCKING_ENABLED] ?: true
-    }
+    val isBlockingEnabled: Flow<Boolean> = context.dataStore.data
+        .catch { e ->
+            Log.e(TAG, "Failed to read DataStore", e)
+            emit(emptyPreferences())
+        }
+        .map { prefs ->
+            prefs[Keys.BLOCKING_ENABLED] ?: true
+        }
 
-    val blockingMode: Flow<BlockingAction> = context.dataStore.data.map { prefs ->
-        val raw = prefs[Keys.BLOCKING_MODE] ?: BlockingAction.NOTIFY.name
-        try { BlockingAction.valueOf(raw) } catch (_: Exception) { BlockingAction.NOTIFY }
-    }
+    val blockingMode: Flow<BlockingAction> = context.dataStore.data
+        .catch { e ->
+            Log.e(TAG, "Failed to read DataStore", e)
+            emit(emptyPreferences())
+        }
+        .map { prefs ->
+            val raw = prefs[Keys.BLOCKING_MODE] ?: BlockingAction.NOTIFY.name
+            try {
+                BlockingAction.valueOf(raw)
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "Unknown blocking mode '$raw', defaulting to NOTIFY", e)
+                BlockingAction.NOTIFY
+            }
+        }
 
     suspend fun setBlockingEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.BLOCKING_ENABLED] = enabled }

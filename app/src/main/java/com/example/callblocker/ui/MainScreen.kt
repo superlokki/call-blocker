@@ -48,7 +48,7 @@ import java.util.Locale
 fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val enabled by viewModel.isBlockingEnabled.collectAsState()
     val mode by viewModel.blockingMode.collectAsState()
-    val calls by viewModel.blockedCalls.collectAsState(initial = emptyList())
+    val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
 
     Scaffold(

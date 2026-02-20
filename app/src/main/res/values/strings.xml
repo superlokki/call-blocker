@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CallBlocker</string>
+    <string name="app_name">Callblocker</string>
 
     <!-- Status card -->
     <string name="blocking_active">Blocage actif</string>

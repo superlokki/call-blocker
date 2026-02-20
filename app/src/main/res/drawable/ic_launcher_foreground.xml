@@ -17,8 +17,8 @@
 
     <!-- Google Material Design phone icon (scaled and centered) -->
     <group
-        android:translateX="40"
-        android:translateY="38"
+        android:translateX="38"
+        android:translateY="37"
         android:scaleX="1.3"
         android:scaleY="1.3">
         <path

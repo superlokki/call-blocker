@@ -26,12 +26,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -52,8 +56,16 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val mode by viewModel.blockingMode.collectAsState()
     val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        viewModel.errorEvent.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.app_name)) })
         }
@@ -200,9 +212,10 @@ private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingActi
     }
 }
 
+private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE)
+
 @Composable
 private fun BlockedCallItem(call: BlockedCall) {
-    val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE)
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = { Text(call.number) },

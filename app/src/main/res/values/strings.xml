@@ -25,4 +25,8 @@
     <string name="notification_text" translatable="false">Numéro : %s</string>
     <string name="unknown_number" translatable="false">Numéro inconnu</string>
     <string name="unknown_number_short" translatable="false">Inconnu</string>
+
+    <!-- Errors -->
+    <string name="error_save_failed" translatable="false">Erreur lors de la sauvegarde</string>
+    <string name="error_clear_failed" translatable="false">Erreur lors de la suppression</string>
 </resources>

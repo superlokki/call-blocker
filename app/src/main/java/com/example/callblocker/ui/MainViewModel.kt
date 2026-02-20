@@ -4,12 +4,15 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.SettingsRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -21,6 +24,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val settings = SettingsRepository(application)
     private val dao = AppDatabase.getInstance(application).blockedCallDao()
+
+    private val _errorEvent = MutableSharedFlow<String>()
+    val errorEvent = _errorEvent.asSharedFlow()
 
     val isBlockingEnabled = settings.isBlockingEnabled.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), true
@@ -44,6 +50,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingEnabled(enabled)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking enabled setting", e)
+                _errorEvent.emit(getApplication<Application>().getString(R.string.error_save_failed))
             }
         }
     }
@@ -54,6 +61,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingMode(mode)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking mode", e)
+                _errorEvent.emit(getApplication<Application>().getString(R.string.error_save_failed))
             }
         }
     }
@@ -64,6 +72,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dao.deleteAll()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to clear history", e)
+                _errorEvent.emit(getApplication<Application>().getString(R.string.error_clear_failed))
             }
         }
     }

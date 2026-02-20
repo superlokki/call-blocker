@@ -14,9 +14,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import android.util.Log
 import kotlinx.coroutines.launch
 
 class CallBlockerService : CallScreeningService() {
+
+    companion object {
+        private const val TAG = "CallBlocker"
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var settings: SettingsRepository
@@ -24,11 +29,13 @@ class CallBlockerService : CallScreeningService() {
 
     override fun onCreate() {
         super.onCreate()
+        Log.d(TAG, "CallBlockerService created")
         settings = SettingsRepository(applicationContext)
         dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
+        Log.d(TAG, "onScreenCall - number: ${callDetails.handle?.schemeSpecificPart}")
         scope.launch {
             val response = processCall(callDetails)
             respondToCall(callDetails, response)
@@ -37,12 +44,16 @@ class CallBlockerService : CallScreeningService() {
 
     private suspend fun processCall(callDetails: Call.Details): CallResponse {
         val enabled = settings.isBlockingEnabled.first()
+        Log.d(TAG, "Blocking enabled: $enabled")
         if (!enabled) return allowCall()
 
         val number = callDetails.handle?.schemeSpecificPart
-        if (ContactsHelper.isContact(applicationContext, number)) return allowCall()
+        val isContact = ContactsHelper.isContact(applicationContext, number)
+        Log.d(TAG, "Number: $number, isContact: $isContact")
+        if (isContact) return allowCall()
 
         val mode = settings.blockingMode.first()
+        Log.d(TAG, "Blocking call with mode: $mode")
         logBlockedCall(number, mode)
 
         if (mode == BlockingAction.NOTIFY) {

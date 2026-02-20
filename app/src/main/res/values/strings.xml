@@ -4,7 +4,11 @@
     <!-- Status card -->
     <string name="blocking_active" translatable="false">Blocage actif</string>
     <string name="blocking_inactive" translatable="false">Blocage inactif</string>
-    <string name="blocked_count" translatable="false">%d appel(s) bloqué(s)</string>
+    <plurals name="blocked_count">
+        <item quantity="zero">Aucun appel bloqué</item>
+        <item quantity="one">%d appel bloqué</item>
+        <item quantity="other">%d appels bloqués</item>
+    </plurals>
 
     <!-- Mode card -->
     <string name="blocking_mode_title" translatable="false">Mode de blocage</string>
@@ -26,7 +30,4 @@
     <string name="unknown_number" translatable="false">Numéro inconnu</string>
     <string name="unknown_number_short" translatable="false">Inconnu</string>
 
-    <!-- Errors -->
-    <string name="error_save_failed" translatable="false">Erreur lors de la sauvegarde</string>
-    <string name="error_clear_failed" translatable="false">Erreur lors de la suppression</string>
 </resources>

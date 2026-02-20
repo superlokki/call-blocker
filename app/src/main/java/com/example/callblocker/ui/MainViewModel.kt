@@ -4,7 +4,6 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
@@ -20,6 +19,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "CallBlocker"
+        private const val ERROR_SAVE = "Erreur lors de la sauvegarde"
+        private const val ERROR_CLEAR = "Erreur lors de la suppression"
     }
 
     private val settings = SettingsRepository(application)
@@ -50,7 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingEnabled(enabled)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking enabled setting", e)
-                _errorEvent.emit(getApplication<Application>().getString(R.string.error_save_failed))
+                _errorEvent.emit(ERROR_SAVE)
             }
         }
     }
@@ -61,7 +62,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingMode(mode)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking mode", e)
-                _errorEvent.emit(getApplication<Application>().getString(R.string.error_save_failed))
+                _errorEvent.emit(ERROR_SAVE)
             }
         }
     }
@@ -72,7 +73,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dao.deleteAll()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to clear history", e)
-                _errorEvent.emit(getApplication<Application>().getString(R.string.error_clear_failed))
+                _errorEvent.emit(ERROR_CLEAR)
             }
         }
     }

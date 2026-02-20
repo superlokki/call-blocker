@@ -1,28 +1,28 @@
 <resources>
-    <string name="app_name">Callblocker</string>
+    <string name="app_name" translatable="false">Callblocker</string>
 
     <!-- Status card -->
-    <string name="blocking_active">Blocage actif</string>
-    <string name="blocking_inactive">Blocage inactif</string>
-    <string name="blocked_count">%d appel(s) bloqué(s)</string>
+    <string name="blocking_active" translatable="false">Blocage actif</string>
+    <string name="blocking_inactive" translatable="false">Blocage inactif</string>
+    <string name="blocked_count" translatable="false">%d appel(s) bloqué(s)</string>
 
     <!-- Mode card -->
-    <string name="blocking_mode_title">Mode de blocage</string>
-    <string name="mode_silent">Rejet silencieux</string>
-    <string name="mode_notify">Rejet + notification</string>
-    <string name="mode_voicemail">Messagerie vocale</string>
+    <string name="blocking_mode_title" translatable="false">Mode de blocage</string>
+    <string name="mode_silent" translatable="false">Rejet silencieux</string>
+    <string name="mode_notify" translatable="false">Rejet + notification</string>
+    <string name="mode_voicemail" translatable="false">Messagerie vocale</string>
 
     <!-- History -->
-    <string name="recent_blocked_calls">Appels bloqués récents</string>
-    <string name="clear_history">Vider l\'historique</string>
-    <string name="action_silent">Rejeté silencieusement</string>
-    <string name="action_notify">Rejeté avec notification</string>
-    <string name="action_voicemail">Envoyé en messagerie</string>
+    <string name="recent_blocked_calls" translatable="false">Appels bloqués récents</string>
+    <string name="clear_history" translatable="false">Vider l\'historique</string>
+    <string name="action_silent" translatable="false">Rejeté silencieusement</string>
+    <string name="action_notify" translatable="false">Rejeté avec notification</string>
+    <string name="action_voicemail" translatable="false">Envoyé en messagerie</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_name">Appels bloqués</string>
-    <string name="notification_title">Appel bloqué</string>
-    <string name="notification_text">Numéro : %s</string>
-    <string name="unknown_number">Numéro inconnu</string>
-    <string name="unknown_number_short">Inconnu</string>
+    <string name="notification_channel_name" translatable="false">Appels bloqués</string>
+    <string name="notification_title" translatable="false">Appel bloqué</string>
+    <string name="notification_text" translatable="false">Numéro : %s</string>
+    <string name="unknown_number" translatable="false">Numéro inconnu</string>
+    <string name="unknown_number_short" translatable="false">Inconnu</string>
 </resources>

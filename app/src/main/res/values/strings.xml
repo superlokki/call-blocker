@@ -1,3 +1,28 @@
 <resources>
     <string name="app_name">CallBlocker</string>
+
+    <!-- Status card -->
+    <string name="blocking_active">Blocage actif</string>
+    <string name="blocking_inactive">Blocage inactif</string>
+    <string name="blocked_count">%d appel(s) bloqué(s)</string>
+
+    <!-- Mode card -->
+    <string name="blocking_mode_title">Mode de blocage</string>
+    <string name="mode_silent">Rejet silencieux</string>
+    <string name="mode_notify">Rejet + notification</string>
+    <string name="mode_voicemail">Messagerie vocale</string>
+
+    <!-- History -->
+    <string name="recent_blocked_calls">Appels bloqués récents</string>
+    <string name="clear_history">Vider l\'historique</string>
+    <string name="action_silent">Rejeté silencieusement</string>
+    <string name="action_notify">Rejeté avec notification</string>
+    <string name="action_voicemail">Envoyé en messagerie</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Appels bloqués</string>
+    <string name="notification_title">Appel bloqué</string>
+    <string name="notification_text">Numéro : %s</string>
+    <string name="unknown_number">Numéro inconnu</string>
+    <string name="unknown_number_short">Inconnu</string>
 </resources>

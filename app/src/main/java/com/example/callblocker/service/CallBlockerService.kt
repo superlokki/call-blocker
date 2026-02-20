@@ -51,7 +51,6 @@ class CallBlockerService : CallScreeningService() {
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
-        val number = callDetails.handle?.schemeSpecificPart
         Log.d(TAG, "onScreenCall - incoming call")
 
         // respondToCall must be called synchronously before onScreenCall returns
@@ -89,7 +88,7 @@ class CallBlockerService : CallScreeningService() {
         // Show notification - never let notification failure prevent blocking
         if (mode == BlockingAction.NOTIFY) {
             try {
-                showNotification(number ?: "Numero inconnu")
+                showNotification(number ?: getString(R.string.unknown_number))
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to show notification: ${e.message}", e)
             }
@@ -120,7 +119,7 @@ class CallBlockerService : CallScreeningService() {
     private suspend fun logBlockedCall(number: String?, mode: BlockingAction) {
         dao.insert(
             BlockedCall(
-                number = number ?: "Inconnu",
+                number = number ?: getString(R.string.unknown_number_short),
                 timestamp = System.currentTimeMillis(),
                 action = mode
             )
@@ -130,7 +129,7 @@ class CallBlockerService : CallScreeningService() {
     private fun createNotificationChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
-            CHANNEL_ID, "Appels bloques", NotificationManager.IMPORTANCE_DEFAULT
+            CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_DEFAULT
         )
         manager.createNotificationChannel(channel)
     }
@@ -139,8 +138,8 @@ class CallBlockerService : CallScreeningService() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Appel bloque")
-            .setContentText("Numero: $number")
+            .setContentTitle(getString(R.string.notification_title))
+            .setContentText(getString(R.string.notification_text, number))
             .setAutoCancel(true)
             .build()
         manager.notify(number.hashCode(), notification)

@@ -35,8 +35,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.callblocker.R
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
 import java.text.SimpleDateFormat
@@ -53,7 +55,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("CallBlocker") })
+            TopAppBar(title = { Text(stringResource(R.string.app_name)) })
         }
     ) { padding ->
         LazyColumn(
@@ -88,14 +90,14 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Appels bloques recents",
+                            stringResource(R.string.recent_blocked_calls),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         IconButton(onClick = viewModel::clearHistory) {
                             Icon(
                                 Icons.Outlined.DeleteOutline,
-                                contentDescription = "Vider l'historique",
+                                contentDescription = stringResource(R.string.clear_history),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -133,11 +135,11 @@ private fun StatusCard(enabled: Boolean, blockedCount: Int, onToggle: (Boolean) 
                 )
                 Column {
                     Text(
-                        if (enabled) "Blocage actif" else "Blocage inactif",
+                        stringResource(if (enabled) R.string.blocking_active else R.string.blocking_inactive),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        "$blockedCount appel(s) bloque(s)",
+                        stringResource(R.string.blocked_count, blockedCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -153,7 +155,7 @@ private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingActi
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Text(
-                "Mode de blocage",
+                stringResource(R.string.blocking_mode_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -185,11 +187,11 @@ private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingActi
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        when (action) {
-                            BlockingAction.SILENT -> "Rejet silencieux"
-                            BlockingAction.NOTIFY -> "Rejet + notification"
-                            BlockingAction.VOICEMAIL -> "Messagerie vocale"
-                        },
+                        stringResource(when (action) {
+                            BlockingAction.SILENT -> R.string.mode_silent
+                            BlockingAction.NOTIFY -> R.string.mode_notify
+                            BlockingAction.VOICEMAIL -> R.string.mode_voicemail
+                        }),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -208,11 +210,11 @@ private fun BlockedCallItem(call: BlockedCall) {
                 Column {
                     Text(dateFormat.format(Date(call.timestamp)))
                     Text(
-                        when (call.action) {
-                            BlockingAction.SILENT -> "Rejete silencieusement"
-                            BlockingAction.NOTIFY -> "Rejete avec notification"
-                            BlockingAction.VOICEMAIL -> "Envoye en messagerie"
-                        },
+                        stringResource(when (call.action) {
+                            BlockingAction.SILENT -> R.string.action_silent
+                            BlockingAction.NOTIFY -> R.string.action_notify
+                            BlockingAction.VOICEMAIL -> R.string.action_voicemail
+                        }),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

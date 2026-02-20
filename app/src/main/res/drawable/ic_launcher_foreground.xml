@@ -15,15 +15,9 @@
             L74,32
             C74,32 54,26 54,26Z" />
 
-    <!-- Checkmark -->
+    <!-- Phone icon (handset) -->
     <path
         android:fillColor="#1B6EF3"
-        android:pathData="M47,54
-            L52,59
-            L63,46"
-        android:strokeWidth="3.5"
-        android:strokeColor="#1B6EF3"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:pathData="M47.8,44.4c1.8,3.2 4.6,6 7.8,7.8l2.6,-2.6c0.3,-0.3 0.8,-0.4 1.2,-0.3c1.3,0.4 2.7,0.7 4.1,0.7c0.6,0 1,0.4 1,1v4c0,0.6 -0.4,1 -1,1c-11,0 -20,-9 -20,-20c0,-0.6 0.4,-1 1,-1h4c0.6,0 1,0.4 1,1c0,1.4 0.2,2.8 0.7,4.1c0.1,0.4 0,0.8 -0.3,1.2L47.8,44.4z" />
 
 </vector>

@@ -38,4 +38,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setBlockingMode(mode: BlockingAction) {
         viewModelScope.launch { settings.setBlockingMode(mode) }
     }
+
+    fun clearHistory() {
+        viewModelScope.launch { dao.deleteAll() }
+    }
 }

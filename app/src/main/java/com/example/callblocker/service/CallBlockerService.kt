@@ -74,7 +74,9 @@ class CallBlockerService : CallScreeningService() {
     private fun rejectCall(mode: BlockingAction): CallResponse {
         return CallResponse.Builder()
             .setDisallowCall(true)
-            .setRejectCall(true)
+            // Only actively reject (-> voicemail) for VOICEMAIL mode
+            // SILENT and NOTIFY: caller hears ringing but phone doesn't ring
+            .setRejectCall(mode == BlockingAction.VOICEMAIL)
             .setSkipCallLog(false)
             .setSkipNotification(mode == BlockingAction.SILENT)
             .setSilenceCall(true)

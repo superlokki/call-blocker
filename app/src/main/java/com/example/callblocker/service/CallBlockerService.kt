@@ -116,7 +116,11 @@ class CallBlockerService : CallScreeningService() {
     }
 
     private fun createNotificationChannel() {
-        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager == null) {
+            Log.e(TAG, "NotificationManager unavailable, cannot create channel")
+            return
+        }
         val channel = NotificationChannel(
             CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_DEFAULT
         )
@@ -128,10 +132,14 @@ class CallBlockerService : CallScreeningService() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) {
-            Log.d(TAG, "POST_NOTIFICATIONS not granted, skipping notification")
+            Log.w(TAG, "POST_NOTIFICATIONS not granted, skipping notification")
             return
         }
-        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager == null) {
+            Log.e(TAG, "NotificationManager unavailable, cannot show notification")
+            return
+        }
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.notification_title))

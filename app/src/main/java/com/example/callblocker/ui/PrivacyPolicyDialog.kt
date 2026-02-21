@@ -60,6 +60,10 @@ Permissions utilisées
 • Notifications : pour vous informer lorsqu'un appel est bloqué.
 • Filtrage d'appels : pour intercepter et bloquer les appels indésirables.
 
+Conservation des données
+• Les enregistrements d'appels bloqués sont automatiquement supprimés après 90 jours.
+• Seuls les 200 appels les plus récents sont affichés dans l'historique.
+
 Vos droits
 • Vous pouvez supprimer l'historique des appels bloqués à tout moment via le bouton « Vider l'historique ».
 • Désinstaller l'application supprime toutes les données associées.
@@ -86,6 +90,10 @@ Permissions used
 • Read contacts: to identify whether a caller is in your contacts.
 • Notifications: to inform you when a call is blocked.
 • Call screening: to intercept and block unwanted calls.
+
+Data retention
+• Blocked call records are automatically deleted after 90 days.
+• Only the 200 most recent calls are displayed in the history.
 
 Your rights
 • You can delete the blocked call history at any time using the "Clear history" button.

@@ -88,7 +88,7 @@ private fun FeatureRow(icon: ImageVector, text: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            Icons.Outlined.CheckCircle,
+            icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary
         )

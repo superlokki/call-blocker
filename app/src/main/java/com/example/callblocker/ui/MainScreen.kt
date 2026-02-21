@@ -483,7 +483,7 @@ private fun EmptyStateCard() {
 
 @Composable
 private fun BlockedCallItem(call: BlockedCall) {
-    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE) }
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = { Text(call.number) },

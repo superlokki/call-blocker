@@ -89,6 +89,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setOnboardingCompleted()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save onboarding state", e)
+                _errorEvent.emit(app.getString(R.string.error_save))
             }
         }
     }

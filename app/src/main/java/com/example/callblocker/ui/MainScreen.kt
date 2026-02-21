@@ -89,10 +89,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
 
     // Permission state
     var contactsGranted by remember {
-        mutableStateOf(hasPermission(context, android.Manifest.permission.READ_CONTACTS))
-    }
-    var notifGranted by remember {
-        mutableStateOf(hasPermission(context, android.Manifest.permission.POST_NOTIFICATIONS))
+        mutableStateOf(hasContactsPermission(context))
     }
     var permanentlyDenied by remember { mutableStateOf(false) }
 
@@ -107,7 +104,6 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         contactsGranted = results[android.Manifest.permission.READ_CONTACTS] == true
-        notifGranted = results[android.Manifest.permission.POST_NOTIFICATIONS] == true
 
         if (!contactsGranted && activity != null) {
             permanentlyDenied = !activity.shouldShowRequestPermissionRationale(
@@ -133,8 +129,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                contactsGranted = hasPermission(context, android.Manifest.permission.READ_CONTACTS)
-                notifGranted = hasPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                contactsGranted = hasContactsPermission(context)
                 roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
                 if (contactsGranted) permanentlyDenied = false
             }
@@ -512,5 +507,5 @@ private fun BlockedCallItem(call: BlockedCall) {
     }
 }
 
-private fun hasPermission(context: Context, permission: String): Boolean =
-    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+private fun hasContactsPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED

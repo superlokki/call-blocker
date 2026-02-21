@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
@@ -19,15 +20,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "CallBlocker"
-        private const val ERROR_SAVE = "Erreur lors de la sauvegarde"
-        private const val ERROR_CLEAR = "Erreur lors de la suppression"
+        private const val RETENTION_DAYS = 90L
     }
 
+    private val app = application
     private val settings = SettingsRepository(application)
     private val dao = AppDatabase.getInstance(application).blockedCallDao()
 
+    init {
+        viewModelScope.launch {
+            try {
+                val cutoff = System.currentTimeMillis() - RETENTION_DAYS * 24 * 60 * 60 * 1000
+                dao.deleteOlderThan(cutoff)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to cleanup old entries", e)
+            }
+        }
+    }
+
     private val _errorEvent = MutableSharedFlow<String>()
     val errorEvent = _errorEvent.asSharedFlow()
+
+    val onboardingCompleted = settings.onboardingCompleted.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), null
+    )
 
     val isBlockingEnabled = settings.isBlockingEnabled.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), true
@@ -51,7 +67,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingEnabled(enabled)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking enabled setting", e)
-                _errorEvent.emit(ERROR_SAVE)
+                _errorEvent.emit(app.getString(R.string.error_save))
             }
         }
     }
@@ -62,7 +78,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingMode(mode)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking mode", e)
-                _errorEvent.emit(ERROR_SAVE)
+                _errorEvent.emit(app.getString(R.string.error_save))
+            }
+        }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            try {
+                settings.setOnboardingCompleted()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save onboarding state", e)
             }
         }
     }
@@ -73,7 +99,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dao.deleteAll()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to clear history", e)
-                _errorEvent.emit(ERROR_CLEAR)
+                _errorEvent.emit(app.getString(R.string.error_clear))
             }
         }
     }

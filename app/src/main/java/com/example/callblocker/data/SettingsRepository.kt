@@ -24,6 +24,7 @@ class SettingsRepository(private val context: Context) {
     private object Keys {
         val BLOCKING_ENABLED = booleanPreferencesKey("blocking_enabled")
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val isBlockingEnabled: Flow<Boolean> = context.dataStore.data
@@ -49,6 +50,19 @@ class SettingsRepository(private val context: Context) {
                 BlockingAction.NOTIFY
             }
         }
+
+    val onboardingCompleted: Flow<Boolean> = context.dataStore.data
+        .catch { e ->
+            Log.e(TAG, "Failed to read DataStore", e)
+            emit(emptyPreferences())
+        }
+        .map { prefs ->
+            prefs[Keys.ONBOARDING_COMPLETED] ?: false
+        }
+
+    suspend fun setOnboardingCompleted() {
+        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = true }
+    }
 
     suspend fun setBlockingEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.BLOCKING_ENABLED] = enabled }

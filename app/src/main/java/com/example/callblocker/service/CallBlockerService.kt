@@ -1,12 +1,15 @@
 package com.example.callblocker.service
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.pm.PackageManager
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockingAction
@@ -122,6 +125,12 @@ class CallBlockerService : CallScreeningService() {
     }
 
     private fun showNotification(number: String) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.d(TAG, "POST_NOTIFICATIONS not granted, skipping notification")
+            return
+        }
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)

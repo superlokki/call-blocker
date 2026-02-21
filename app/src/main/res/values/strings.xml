@@ -23,6 +23,41 @@
     <string name="action_notify" translatable="false">Rejeté avec notification</string>
     <string name="action_voicemail" translatable="false">Envoyé en messagerie</string>
 
+    <!-- Permissions -->
+    <string name="permission_card_title" translatable="false">Permissions requises</string>
+    <string name="permission_contacts_rationale" translatable="false">L\'accès aux contacts permet d\'identifier les appelants connus et de ne bloquer que les numéros inconnus.</string>
+    <string name="permission_notifications_rationale" translatable="false">Les notifications vous informent lorsqu\'un appel est bloqué.</string>
+    <string name="permission_grant_button" translatable="false">Autoriser</string>
+    <string name="permission_denied_permanently" translatable="false">Les permissions ont été refusées définitivement. Activez-les dans les paramètres de l\'application.</string>
+    <string name="permission_open_settings" translatable="false">Ouvrir les paramètres</string>
+    <!-- Call screening role -->
+    <string name="role_card_title" translatable="false">Filtrage d\'appels</string>
+    <string name="role_card_description" translatable="false">Pour bloquer les appels, l\'application doit être définie comme service de filtrage.</string>
+    <string name="role_activate_button" translatable="false">Activer</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title" translatable="false">Bienvenue</string>
+    <string name="onboarding_subtitle" translatable="false">Bloquez les appels indésirables en toute simplicité</string>
+    <string name="onboarding_feature_contacts" translatable="false">Les appels de vos contacts passent normalement</string>
+    <string name="onboarding_feature_block" translatable="false">Les numéros inconnus sont bloqués automatiquement</string>
+    <string name="onboarding_feature_history" translatable="false">Consultez l\'historique des appels bloqués</string>
+    <string name="onboarding_get_started" translatable="false">Commencer</string>
+
+    <!-- Accessibility -->
+    <string name="cd_status_icon" translatable="false">Statut du blocage</string>
+    <string name="cd_blocked_call" translatable="false">Appel bloqué</string>
+
+    <!-- Empty state -->
+    <string name="empty_state_title" translatable="false">Aucun appel bloqué</string>
+    <string name="empty_state_description" translatable="false">Les appels bloqués apparaîtront ici</string>
+
+    <!-- Errors -->
+    <string name="error_save" translatable="false">Erreur lors de la sauvegarde</string>
+    <string name="error_clear" translatable="false">Erreur lors de la suppression</string>
+
+    <!-- Privacy Policy -->
+    <string name="privacy_policy" translatable="false">Politique de confidentialité</string>
+
     <!-- Notifications -->
     <string name="notification_channel_name" translatable="false">Appels bloqués</string>
     <string name="notification_title" translatable="false">Appel bloqué</string>

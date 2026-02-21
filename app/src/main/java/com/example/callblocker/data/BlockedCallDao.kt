@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BlockedCallDao {
-    @Query("SELECT * FROM blocked_calls ORDER BY timestamp DESC")
+    @Query("SELECT * FROM blocked_calls ORDER BY timestamp DESC LIMIT 200")
     fun getAll(): Flow<List<BlockedCall>>
 
     @Insert
@@ -18,4 +18,7 @@ interface BlockedCallDao {
 
     @Query("DELETE FROM blocked_calls")
     suspend fun deleteAll()
+
+    @Query("DELETE FROM blocked_calls WHERE timestamp < :cutoffTimestamp")
+    suspend fun deleteOlderThan(cutoffTimestamp: Long)
 }

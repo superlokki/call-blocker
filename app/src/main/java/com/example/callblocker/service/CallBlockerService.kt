@@ -71,8 +71,14 @@ class CallBlockerService : CallScreeningService() {
 
     private suspend fun processCall(callDetails: Call.Details): CallResponse {
         val number = callDetails.handle?.schemeSpecificPart
-        val isContact = ContactsHelper.isContact(applicationContext, number)
-        val result = screener.evaluate(isContact)
+        val metadata = CallMetadata(
+            isContact = ContactsHelper.isContact(applicationContext, number),
+            verificationStatus = VerificationStatus.fromConnectionStatus(
+                callDetails.callerNumberVerificationStatus
+            ),
+            callerDisplayName = callDetails.callerDisplayName
+        )
+        val result = screener.evaluate(metadata)
 
         if (!result.shouldBlock) return allowCall()
 

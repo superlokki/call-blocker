@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.automirrored.outlined.PhoneCallback
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Voicemail
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -79,6 +80,8 @@ import java.util.Locale
 fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val enabled by viewModel.isBlockingEnabled.collectAsState()
     val mode by viewModel.blockingMode.collectAsState()
+    val allowVerified by viewModel.allowVerifiedCalls.collectAsState()
+    val allowIdentified by viewModel.allowIdentifiedCalls.collectAsState()
     val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -223,6 +226,15 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                 ModeCard(
                     selectedMode = mode,
                     onModeSelected = viewModel::setBlockingMode
+                )
+            }
+
+            item {
+                TrustSignalsCard(
+                    allowVerified = allowVerified,
+                    onAllowVerifiedChanged = viewModel::setAllowVerifiedCalls,
+                    allowIdentified = allowIdentified,
+                    onAllowIdentifiedChanged = viewModel::setAllowIdentifiedCalls
                 )
             }
 
@@ -441,6 +453,83 @@ private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingActi
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrustSignalsCard(
+    allowVerified: Boolean,
+    onAllowVerifiedChanged: (Boolean) -> Unit,
+    allowIdentified: Boolean,
+    onAllowIdentifiedChanged: (Boolean) -> Unit
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Outlined.VerifiedUser,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    stringResource(R.string.trust_signals_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.trust_verified_label),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        stringResource(R.string.trust_verified_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = allowVerified,
+                    onCheckedChange = onAllowVerifiedChanged,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.trust_identified_label),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        stringResource(R.string.trust_identified_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = allowIdentified,
+                    onCheckedChange = onAllowIdentifiedChanged,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
             }
         }
     }

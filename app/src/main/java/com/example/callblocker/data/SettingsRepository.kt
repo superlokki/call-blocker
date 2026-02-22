@@ -25,6 +25,8 @@ class SettingsRepository(private val context: Context) {
         val BLOCKING_ENABLED = booleanPreferencesKey("blocking_enabled")
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val ALLOW_VERIFIED = booleanPreferencesKey("allow_verified_calls")
+        val ALLOW_IDENTIFIED = booleanPreferencesKey("allow_identified_calls")
     }
 
     val isBlockingEnabled: Flow<Boolean> = context.dataStore.data
@@ -51,6 +53,24 @@ class SettingsRepository(private val context: Context) {
             }
         }
 
+    val allowVerifiedCalls: Flow<Boolean> = context.dataStore.data
+        .catch { e ->
+            Log.e(TAG, "Failed to read DataStore", e)
+            emit(emptyPreferences())
+        }
+        .map { prefs ->
+            prefs[Keys.ALLOW_VERIFIED] ?: false
+        }
+
+    val allowIdentifiedCalls: Flow<Boolean> = context.dataStore.data
+        .catch { e ->
+            Log.e(TAG, "Failed to read DataStore", e)
+            emit(emptyPreferences())
+        }
+        .map { prefs ->
+            prefs[Keys.ALLOW_IDENTIFIED] ?: false
+        }
+
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data
         .catch { e ->
             Log.e(TAG, "Failed to read DataStore", e)
@@ -70,5 +90,13 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setBlockingMode(mode: BlockingAction) {
         context.dataStore.edit { it[Keys.BLOCKING_MODE] = mode.name }
+    }
+
+    suspend fun setAllowVerifiedCalls(allowed: Boolean) {
+        context.dataStore.edit { it[Keys.ALLOW_VERIFIED] = allowed }
+    }
+
+    suspend fun setAllowIdentifiedCalls(allowed: Boolean) {
+        context.dataStore.edit { it[Keys.ALLOW_IDENTIFIED] = allowed }
     }
 }

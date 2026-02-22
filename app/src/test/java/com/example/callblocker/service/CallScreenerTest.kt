@@ -24,6 +24,8 @@ class CallScreenerTest {
     @Before
     fun setUp() {
         screener = CallScreener(settings, dao)
+        every { settings.allowVerifiedCalls } returns flowOf(false)
+        every { settings.allowIdentifiedCalls } returns flowOf(false)
     }
 
     // --- Core decision logic ---
@@ -32,7 +34,7 @@ class CallScreenerTest {
     fun `blocking disabled allows any call`() = runTest {
         every { settings.isBlockingEnabled } returns flowOf(false)
 
-        val result = screener.evaluate(isContact = false)
+        val result = screener.evaluate(CallMetadata(isContact = false))
 
         assertFalse(result.shouldBlock)
     }
@@ -41,7 +43,7 @@ class CallScreenerTest {
     fun `blocking enabled but caller is contact allows call`() = runTest {
         every { settings.isBlockingEnabled } returns flowOf(true)
 
-        val result = screener.evaluate(isContact = true)
+        val result = screener.evaluate(CallMetadata(isContact = true))
 
         assertFalse(result.shouldBlock)
     }
@@ -51,7 +53,7 @@ class CallScreenerTest {
         every { settings.isBlockingEnabled } returns flowOf(true)
         every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
 
-        val result = screener.evaluate(isContact = false)
+        val result = screener.evaluate(CallMetadata(isContact = false))
 
         assertTrue(result.shouldBlock)
         assertEquals(BlockingAction.NOTIFY, result.action)
@@ -64,11 +66,257 @@ class CallScreenerTest {
         BlockingAction.entries.forEach { mode ->
             every { settings.blockingMode } returns flowOf(mode)
 
-            val result = screener.evaluate(isContact = false)
+            val result = screener.evaluate(CallMetadata(isContact = false))
 
             assertTrue(result.shouldBlock)
             assertEquals(mode, result.action)
         }
+    }
+
+    // --- STIR/SHAKEN verification ---
+
+    @Test
+    fun `verified call allowed when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(true)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.PASSED
+            )
+        )
+
+        assertFalse(result.shouldBlock)
+    }
+
+    @Test
+    fun `verified call blocked when setting disabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(false)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.PASSED
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    @Test
+    fun `failed verification blocks call even when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(true)
+        every { settings.blockingMode } returns flowOf(BlockingAction.SILENT)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.FAILED
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    @Test
+    fun `not verified status blocks call even when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(true)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.NOT_VERIFIED
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    // --- Caller ID (CNAM) ---
+
+    @Test
+    fun `identified call allowed when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                callerDisplayName = "Jean Dupont"
+            )
+        )
+
+        assertFalse(result.shouldBlock)
+    }
+
+    @Test
+    fun `identified call blocked when setting disabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(false)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                callerDisplayName = "Jean Dupont"
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    @Test
+    fun `null caller name blocks call even when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                callerDisplayName = null
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    @Test
+    fun `blank caller name blocks call even when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                callerDisplayName = "   "
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    @Test
+    fun `empty string caller name blocks call even when setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                callerDisplayName = ""
+            )
+        )
+
+        assertTrue(result.shouldBlock)
+    }
+
+    // --- Priority and combinations ---
+
+    @Test
+    fun `contact takes priority over verification status`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = true,
+                verificationStatus = VerificationStatus.FAILED
+            )
+        )
+
+        assertFalse(result.shouldBlock)
+    }
+
+    @Test
+    fun `contact takes priority over caller display name`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(false)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = true,
+                callerDisplayName = null
+            )
+        )
+
+        assertFalse(result.shouldBlock)
+    }
+
+    @Test
+    fun `both trust signals enabled and call matches both allows call`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.PASSED,
+                callerDisplayName = "SFR Service Client"
+            )
+        )
+
+        assertFalse(result.shouldBlock)
+    }
+
+    @Test
+    fun `failed verification with caller ID allowed when identified setting enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+
+        val result = screener.evaluate(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.FAILED,
+                callerDisplayName = "Restaurant Le Petit"
+            )
+        )
+
+        assertFalse(result.shouldBlock)
+    }
+
+    @Test
+    fun `default metadata values block when trust settings enabled`() = runTest {
+        every { settings.isBlockingEnabled } returns flowOf(true)
+        every { settings.allowVerifiedCalls } returns flowOf(true)
+        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+
+        val result = screener.evaluate(CallMetadata(isContact = false))
+
+        assertTrue(result.shouldBlock)
+    }
+
+    // --- VerificationStatus.fromConnectionStatus ---
+
+    @Test
+    fun `fromConnectionStatus maps PASSED correctly`() {
+        assertEquals(VerificationStatus.PASSED, VerificationStatus.fromConnectionStatus(1))
+    }
+
+    @Test
+    fun `fromConnectionStatus maps FAILED correctly`() {
+        assertEquals(VerificationStatus.FAILED, VerificationStatus.fromConnectionStatus(2))
+    }
+
+    @Test
+    fun `fromConnectionStatus maps NOT_VERIFIED correctly`() {
+        assertEquals(VerificationStatus.NOT_VERIFIED, VerificationStatus.fromConnectionStatus(0))
+    }
+
+    @Test
+    fun `fromConnectionStatus maps unknown values to NOT_VERIFIED`() {
+        assertEquals(VerificationStatus.NOT_VERIFIED, VerificationStatus.fromConnectionStatus(-1))
+        assertEquals(VerificationStatus.NOT_VERIFIED, VerificationStatus.fromConnectionStatus(99))
     }
 
     // --- Database logging ---

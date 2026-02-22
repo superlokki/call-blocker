@@ -53,6 +53,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope, SharingStarted.WhileSubscribed(5000), BlockingAction.NOTIFY
     )
 
+    val allowVerifiedCalls = settings.allowVerifiedCalls.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), false
+    )
+
+    val allowIdentifiedCalls = settings.allowIdentifiedCalls.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000), false
+    )
+
     val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll().stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
     )
@@ -78,6 +86,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 settings.setBlockingMode(mode)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save blocking mode", e)
+                _errorEvent.emit(app.getString(R.string.error_save))
+            }
+        }
+    }
+
+    fun setAllowVerifiedCalls(allowed: Boolean) {
+        viewModelScope.launch {
+            try {
+                settings.setAllowVerifiedCalls(allowed)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save allow verified calls setting", e)
+                _errorEvent.emit(app.getString(R.string.error_save))
+            }
+        }
+    }
+
+    fun setAllowIdentifiedCalls(allowed: Boolean) {
+        viewModelScope.launch {
+            try {
+                settings.setAllowIdentifiedCalls(allowed)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save allow identified calls setting", e)
                 _errorEvent.emit(app.getString(R.string.error_save))
             }
         }

@@ -1,6 +1,7 @@
 package com.example.callblocker.data
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -15,6 +16,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun blockedCallDao(): BlockedCallDao
 
     companion object {
+        private const val TAG = "CallBlocker"
+        private const val DB_NAME = "callblocker.db"
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -34,18 +38,47 @@ abstract class AppDatabase : RoomDatabase() {
 
         private fun buildDatabase(context: Context): AppDatabase {
             System.loadLibrary("sqlcipher")
+            deleteUnencryptedDatabase(context)
             val passphrase = DatabaseKeyManager.getPassphrase(context)
             val factory = SupportOpenHelperFactory(passphrase)
 
             return Room.databaseBuilder(
                 context,
                 AppDatabase::class.java,
-                "callblocker.db"
+                DB_NAME
             )
                 .openHelperFactory(factory)
                 .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
+        }
+
+        /**
+         * Detects and deletes a pre-existing unencrypted database.
+         * SQLCipher cannot open a plain SQLite file — it fails with
+         * "file is not a database". This handles the migration from
+         * the unencrypted version of the app.
+         */
+        private fun deleteUnencryptedDatabase(context: Context) {
+            val dbFile = context.getDatabasePath(DB_NAME)
+            if (!dbFile.exists()) return
+
+            // SQLCipher databases start with a random salt (16 bytes).
+            // Plain SQLite databases start with "SQLite format 3\000".
+            val header = try {
+                dbFile.inputStream().use { stream ->
+                    val bytes = ByteArray(16)
+                    val read = stream.read(bytes)
+                    if (read == 16) String(bytes, Charsets.US_ASCII) else null
+                }
+            } catch (e: Exception) {
+                null
+            }
+
+            if (header != null && header.startsWith("SQLite format 3")) {
+                Log.w(TAG, "Deleting unencrypted database for SQLCipher migration")
+                context.deleteDatabase(DB_NAME)
+            }
         }
     }
 }

@@ -18,9 +18,11 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 class CallBlockerService : CallScreeningService() {
 
@@ -28,6 +30,7 @@ class CallBlockerService : CallScreeningService() {
         private const val TAG = "CallBlocker"
         private const val CHANNEL_ID = "blocked_calls"
         private const val PROCESS_TIMEOUT_MS = 4500L
+        private val notificationId = AtomicInteger(0)
     }
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -60,10 +63,12 @@ class CallBlockerService : CallScreeningService() {
                 withTimeoutOrNull(PROCESS_TIMEOUT_MS) {
                     processCall(callDetails)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to process call: ${e.message}", e)
                 null
-            } ?: allowCall()
+            } ?: CallResponseSpec.allow().toCallResponse()
 
             respondToCall(callDetails, response)
         }
@@ -80,7 +85,7 @@ class CallBlockerService : CallScreeningService() {
         )
         val result = screener.evaluate(metadata)
 
-        if (!result.shouldBlock) return allowCall()
+        if (!result.shouldBlock) return CallResponseSpec.allow().toCallResponse()
 
         try {
             screener.logBlockedCall(
@@ -100,24 +105,16 @@ class CallBlockerService : CallScreeningService() {
         }
 
         Log.d(TAG, "Blocking call with mode: ${result.action}")
-        return rejectCall(result.action)
+        return CallResponseSpec.reject(result.action).toCallResponse()
     }
 
-    private fun allowCall(): CallResponse {
+    private fun CallResponseSpec.toCallResponse(): CallResponse {
         return CallResponse.Builder()
-            .setDisallowCall(false)
-            .setSkipCallLog(false)
-            .setSkipNotification(false)
-            .build()
-    }
-
-    private fun rejectCall(mode: BlockingAction): CallResponse {
-        return CallResponse.Builder()
-            .setDisallowCall(true)
-            .setRejectCall(mode == BlockingAction.VOICEMAIL)
-            .setSkipCallLog(false)
-            .setSkipNotification(mode == BlockingAction.SILENT)
-            .setSilenceCall(true)
+            .setDisallowCall(disallowCall)
+            .setRejectCall(rejectCall)
+            .setSkipCallLog(skipCallLog)
+            .setSkipNotification(skipNotification)
+            .setSilenceCall(silenceCall)
             .build()
     }
 
@@ -146,12 +143,19 @@ class CallBlockerService : CallScreeningService() {
             Log.e(TAG, "NotificationManager unavailable, cannot show notification")
             return
         }
+        val publicNotification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(getString(R.string.notification_title))
+            .setContentText(getString(R.string.notification_text_public))
+            .build()
+
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_text, number))
+            .setPublicVersion(publicNotification)
             .setAutoCancel(true)
             .build()
-        manager.notify(number.hashCode(), notification)
+        manager.notify(notificationId.incrementAndGet(), notification)
     }
 }

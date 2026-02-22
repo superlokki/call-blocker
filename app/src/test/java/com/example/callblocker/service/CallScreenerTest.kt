@@ -2,6 +2,7 @@ package com.example.callblocker.service
 
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,18 +22,33 @@ class CallScreenerTest {
     private val dao: BlockedCallDao = mockk()
     private lateinit var screener: CallScreener
 
+    /** Helper: mock screeningSettings with given overrides from defaults. */
+    private fun mockSettings(
+        isBlockingEnabled: Boolean = true,
+        blockingMode: BlockingAction = BlockingAction.NOTIFY,
+        allowVerifiedCalls: Boolean = false,
+        allowIdentifiedCalls: Boolean = false
+    ) {
+        every { settings.screeningSettings } returns flowOf(
+            ScreeningSettings(
+                isBlockingEnabled = isBlockingEnabled,
+                blockingMode = blockingMode,
+                allowVerifiedCalls = allowVerifiedCalls,
+                allowIdentifiedCalls = allowIdentifiedCalls
+            )
+        )
+    }
+
     @Before
     fun setUp() {
         screener = CallScreener(settings, dao)
-        every { settings.allowVerifiedCalls } returns flowOf(false)
-        every { settings.allowIdentifiedCalls } returns flowOf(false)
     }
 
     // --- Core decision logic ---
 
     @Test
     fun `blocking disabled allows any call`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(false)
+        mockSettings(isBlockingEnabled = false)
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 
@@ -41,7 +57,7 @@ class CallScreenerTest {
 
     @Test
     fun `blocking enabled but caller is contact allows call`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
+        mockSettings()
 
         val result = screener.evaluate(CallMetadata(isContact = true))
 
@@ -50,8 +66,7 @@ class CallScreenerTest {
 
     @Test
     fun `blocking enabled and caller is not contact blocks call`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(blockingMode = BlockingAction.NOTIFY)
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 
@@ -61,10 +76,8 @@ class CallScreenerTest {
 
     @Test
     fun `blocked call uses configured mode`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-
         BlockingAction.entries.forEach { mode ->
-            every { settings.blockingMode } returns flowOf(mode)
+            mockSettings(blockingMode = mode)
 
             val result = screener.evaluate(CallMetadata(isContact = false))
 
@@ -77,8 +90,7 @@ class CallScreenerTest {
 
     @Test
     fun `verified call allowed when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(true)
+        mockSettings(allowVerifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -92,9 +104,7 @@ class CallScreenerTest {
 
     @Test
     fun `verified call blocked when setting disabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(false)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowVerifiedCalls = false)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -108,9 +118,7 @@ class CallScreenerTest {
 
     @Test
     fun `failed verification blocks call even when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.SILENT)
+        mockSettings(allowVerifiedCalls = true, blockingMode = BlockingAction.SILENT)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -124,9 +132,7 @@ class CallScreenerTest {
 
     @Test
     fun `not verified status blocks call even when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowVerifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -142,8 +148,7 @@ class CallScreenerTest {
 
     @Test
     fun `identified call allowed when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        mockSettings(allowIdentifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -157,9 +162,7 @@ class CallScreenerTest {
 
     @Test
     fun `identified call blocked when setting disabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(false)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowIdentifiedCalls = false)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -173,9 +176,7 @@ class CallScreenerTest {
 
     @Test
     fun `null caller name blocks call even when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowIdentifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -189,9 +190,7 @@ class CallScreenerTest {
 
     @Test
     fun `blank caller name blocks call even when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowIdentifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -205,9 +204,7 @@ class CallScreenerTest {
 
     @Test
     fun `empty string caller name blocks call even when setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowIdentifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -223,7 +220,7 @@ class CallScreenerTest {
 
     @Test
     fun `contact takes priority over verification status`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
+        mockSettings()
 
         val result = screener.evaluate(
             CallMetadata(
@@ -237,8 +234,7 @@ class CallScreenerTest {
 
     @Test
     fun `contact takes priority over caller display name`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(false)
+        mockSettings(allowIdentifiedCalls = false)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -252,9 +248,7 @@ class CallScreenerTest {
 
     @Test
     fun `both trust signals enabled and call matches both allows call`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        mockSettings(allowVerifiedCalls = true, allowIdentifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -269,9 +263,7 @@ class CallScreenerTest {
 
     @Test
     fun `failed verification with caller ID allowed when identified setting enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
+        mockSettings(allowVerifiedCalls = true, allowIdentifiedCalls = true)
 
         val result = screener.evaluate(
             CallMetadata(
@@ -286,10 +278,7 @@ class CallScreenerTest {
 
     @Test
     fun `default metadata values block when trust settings enabled`() = runTest {
-        every { settings.isBlockingEnabled } returns flowOf(true)
-        every { settings.allowVerifiedCalls } returns flowOf(true)
-        every { settings.allowIdentifiedCalls } returns flowOf(true)
-        every { settings.blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        mockSettings(allowVerifiedCalls = true, allowIdentifiedCalls = true)
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 

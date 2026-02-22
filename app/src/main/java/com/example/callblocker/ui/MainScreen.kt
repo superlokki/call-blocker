@@ -55,6 +55,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -85,7 +90,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    var showPrivacyPolicy by remember { mutableStateOf(false) }
+    var showPrivacyPolicy by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -94,7 +99,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     var contactsGranted by remember {
         mutableStateOf(hasContactsPermission(context))
     }
-    var permanentlyDenied by remember { mutableStateOf(false) }
+    var permanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
     // Role state
     val roleManager = remember { context.getSystemService(RoleManager::class.java) }
@@ -225,7 +230,8 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             item {
                 ModeCard(
                     selectedMode = mode,
-                    onModeSelected = viewModel::setBlockingMode
+                    onModeSelected = viewModel::setBlockingMode,
+                    enabled = enabled
                 )
             }
 
@@ -234,7 +240,8 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                     allowVerified = allowVerified,
                     onAllowVerifiedChanged = viewModel::setAllowVerifiedCalls,
                     allowIdentified = allowIdentified,
-                    onAllowIdentifiedChanged = viewModel::setAllowIdentifiedCalls
+                    onAllowIdentifiedChanged = viewModel::setAllowIdentifiedCalls,
+                    enabled = enabled
                 )
             }
 
@@ -259,7 +266,7 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                         }
                     }
                 }
-                items(calls) { call ->
+                items(calls, key = { it.id }) { call ->
                     BlockedCallItem(call)
                 }
             } else {
@@ -399,14 +406,23 @@ private fun StatusCard(enabled: Boolean, blockedCount: Int, onToggle: (Boolean) 
                     )
                 }
             }
-            Switch(checked = enabled, onCheckedChange = onToggle)
+            val toggleDesc = stringResource(R.string.cd_toggle_blocking)
+            Switch(
+                checked = enabled,
+                onCheckedChange = onToggle,
+                modifier = Modifier.semantics { contentDescription = toggleDesc }
+            )
         }
     }
 }
 
 @Composable
-private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingAction) -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+private fun ModeCard(
+    selectedMode: BlockingAction,
+    onModeSelected: (BlockingAction) -> Unit,
+    enabled: Boolean = true
+) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Text(
                 stringResource(R.string.blocking_mode_title),
@@ -420,6 +436,7 @@ private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingActi
                         .fillMaxWidth()
                         .selectable(
                             selected = action == selectedMode,
+                            enabled = enabled,
                             onClick = { onModeSelected(action) },
                             role = Role.RadioButton
                         )
@@ -429,7 +446,8 @@ private fun ModeCard(selectedMode: BlockingAction, onModeSelected: (BlockingActi
                 ) {
                     RadioButton(
                         selected = action == selectedMode,
-                        onClick = null
+                        onClick = null,
+                        enabled = enabled
                     )
                     Icon(
                         when (action) {
@@ -463,9 +481,10 @@ private fun TrustSignalsCard(
     allowVerified: Boolean,
     onAllowVerifiedChanged: (Boolean) -> Unit,
     allowIdentified: Boolean,
-    onAllowIdentifiedChanged: (Boolean) -> Unit
+    onAllowIdentifiedChanged: (Boolean) -> Unit,
+    enabled: Boolean = true
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -501,10 +520,13 @@ private fun TrustSignalsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                val verifiedDesc = stringResource(R.string.cd_toggle_verified)
                 Switch(
                     checked = allowVerified,
                     onCheckedChange = onAllowVerifiedChanged,
+                    enabled = enabled,
                     modifier = Modifier.padding(start = 8.dp)
+                        .semantics { contentDescription = verifiedDesc }
                 )
             }
             Row(
@@ -525,10 +547,13 @@ private fun TrustSignalsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                val identifiedDesc = stringResource(R.string.cd_toggle_identified)
                 Switch(
                     checked = allowIdentified,
                     onCheckedChange = onAllowIdentifiedChanged,
+                    enabled = enabled,
                     modifier = Modifier.padding(start = 8.dp)
+                        .semantics { contentDescription = identifiedDesc }
                 )
             }
         }
@@ -570,7 +595,9 @@ private fun BlockedCallItem(call: BlockedCall) {
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE) }
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(call.number) },
+            headlineContent = {
+                Text(call.number, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
             supportingContent = {
                 Column {
                     Text(dateFormat.format(Date(call.timestamp)))

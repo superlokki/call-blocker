@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(entities = [BlockedCall::class], version = 2, exportSchema = false)
 @TypeConverters(Converters::class)
@@ -27,16 +28,24 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "callblocker.db"
-                )
-                    .addMigrations(MIGRATION_1_2)
-                    .fallbackToDestructiveMigration(dropAllTables = true)
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: buildDatabase(context.applicationContext).also { INSTANCE = it }
             }
+        }
+
+        private fun buildDatabase(context: Context): AppDatabase {
+            System.loadLibrary("sqlcipher")
+            val passphrase = DatabaseKeyManager.getPassphrase(context)
+            val factory = SupportOpenHelperFactory(passphrase)
+
+            return Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                "callblocker.db"
+            )
+                .openHelperFactory(factory)
+                .addMigrations(MIGRATION_1_2)
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
         }
     }
 }

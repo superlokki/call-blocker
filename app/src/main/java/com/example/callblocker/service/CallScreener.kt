@@ -3,6 +3,7 @@ package com.example.callblocker.service
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import kotlinx.coroutines.flow.first
 
@@ -34,22 +35,20 @@ class CallScreener(
     private val dao: BlockedCallDao
 ) {
     suspend fun evaluate(metadata: CallMetadata): ScreeningResult {
-        val enabled = settings.isBlockingEnabled.first()
-        if (!enabled) return ScreeningResult(shouldBlock = false)
+        val s = settings.screeningSettings.first()
+
+        if (!s.isBlockingEnabled) return ScreeningResult(shouldBlock = false)
         if (metadata.isContact) return ScreeningResult(shouldBlock = false)
 
-        val allowVerified = settings.allowVerifiedCalls.first()
-        if (allowVerified && metadata.verificationStatus == VerificationStatus.PASSED) {
+        if (s.allowVerifiedCalls && metadata.verificationStatus == VerificationStatus.PASSED) {
             return ScreeningResult(shouldBlock = false)
         }
 
-        val allowIdentified = settings.allowIdentifiedCalls.first()
-        if (allowIdentified && !metadata.callerDisplayName.isNullOrBlank()) {
+        if (s.allowIdentifiedCalls && !metadata.callerDisplayName.isNullOrBlank()) {
             return ScreeningResult(shouldBlock = false)
         }
 
-        val mode = settings.blockingMode.first()
-        return ScreeningResult(shouldBlock = true, action = mode)
+        return ScreeningResult(shouldBlock = true, action = s.blockingMode)
     }
 
     suspend fun logBlockedCall(number: String, action: BlockingAction) {

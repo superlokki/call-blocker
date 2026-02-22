@@ -15,6 +15,13 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+data class ScreeningSettings(
+    val isBlockingEnabled: Boolean = true,
+    val blockingMode: BlockingAction = BlockingAction.NOTIFY,
+    val allowVerifiedCalls: Boolean = false,
+    val allowIdentifiedCalls: Boolean = false
+)
+
 class SettingsRepository(private val context: Context) {
 
     companion object {
@@ -69,6 +76,26 @@ class SettingsRepository(private val context: Context) {
         }
         .map { prefs ->
             prefs[Keys.ALLOW_IDENTIFIED] ?: false
+        }
+
+    val screeningSettings: Flow<ScreeningSettings> = context.dataStore.data
+        .catch { e ->
+            Log.e(TAG, "Failed to read DataStore", e)
+            emit(emptyPreferences())
+        }
+        .map { prefs ->
+            val modeRaw = prefs[Keys.BLOCKING_MODE] ?: BlockingAction.NOTIFY.name
+            val mode = try {
+                BlockingAction.valueOf(modeRaw)
+            } catch (_: IllegalArgumentException) {
+                BlockingAction.NOTIFY
+            }
+            ScreeningSettings(
+                isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
+                blockingMode = mode,
+                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false,
+                allowIdentifiedCalls = prefs[Keys.ALLOW_IDENTIFIED] ?: false
+            )
         }
 
     val onboardingCompleted: Flow<Boolean> = context.dataStore.data

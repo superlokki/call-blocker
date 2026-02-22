@@ -36,6 +36,8 @@ mockk-android = { group = "io.mockk", name = "mockk-android", version = "1.14.9"
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 turbine = { group = "app.cash.turbine", name = "turbine", version = "1.2.1" }
 androidx-room-testing = { group = "androidx.room", name = "room-testing", version = "2.8.4" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version = "4.13.0" }
+androidx-sqlite = { group = "androidx.sqlite", name = "sqlite", version = "2.6.2" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

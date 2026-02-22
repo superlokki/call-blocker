@@ -53,6 +53,9 @@
     <!-- Accessibility -->
     <string name="cd_status_icon" translatable="false">Statut du blocage</string>
     <string name="cd_blocked_call" translatable="false">Appel bloqué</string>
+    <string name="cd_toggle_blocking" translatable="false">Activer ou désactiver le blocage</string>
+    <string name="cd_toggle_verified" translatable="false">Autoriser les appels vérifiés</string>
+    <string name="cd_toggle_identified" translatable="false">Autoriser les appels avec nom affiché</string>
 
     <!-- Empty state -->
     <string name="empty_state_title" translatable="false">Aucun appel bloqué</string>
@@ -64,11 +67,13 @@
 
     <!-- Privacy Policy -->
     <string name="privacy_policy" translatable="false">Politique de confidentialité</string>
+    <string name="ok" translatable="false">OK</string>
 
     <!-- Notifications -->
     <string name="notification_channel_name" translatable="false">Appels bloqués</string>
     <string name="notification_title" translatable="false">Appel bloqué</string>
     <string name="notification_text" translatable="false">Numéro : %s</string>
+    <string name="notification_text_public" translatable="false">Un appel inconnu a été bloqué</string>
     <string name="unknown_number" translatable="false">Numéro inconnu</string>
     <string name="unknown_number_short" translatable="false">Inconnu</string>
 

@@ -67,9 +67,9 @@ class CallResponseSpecTest {
     }
 
     @Test
-    fun `reject SILENT keeps call log`() {
+    fun `reject SILENT skips call log`() {
         val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertFalse(spec.skipCallLog)
+        assertTrue(spec.skipCallLog)
     }
 
     // --- reject(NOTIFY) ---
@@ -124,13 +124,13 @@ class CallResponseSpecTest {
         assertTrue(spec.silenceCall)
     }
 
-    // --- All modes keep call log ---
+    // --- All modes skip call log ---
 
     @Test
-    fun `all reject modes keep call log`() {
+    fun `all reject modes skip call log`() {
         BlockingAction.entries.forEach { mode ->
             val spec = CallResponseSpec.reject(mode)
-            assertFalse("$mode should not skip call log", spec.skipCallLog)
+            assertTrue("$mode should skip call log", spec.skipCallLog)
         }
     }
 

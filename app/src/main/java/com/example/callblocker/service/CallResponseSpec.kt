@@ -21,7 +21,7 @@ data class CallResponseSpec(
         fun reject(mode: BlockingAction) = CallResponseSpec(
             disallowCall = true,
             rejectCall = mode == BlockingAction.VOICEMAIL,
-            skipCallLog = false,
+            skipCallLog = true,
             skipNotification = mode == BlockingAction.SILENT,
             silenceCall = true
         )

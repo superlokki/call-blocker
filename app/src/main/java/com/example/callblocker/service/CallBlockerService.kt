@@ -74,7 +74,39 @@ class CallBlockerService : CallScreeningService() {
         }
     }
 
+    private fun dumpCallDetails(callDetails: Call.Details) {
+        Log.d(TAG, "===== Call.Details dump =====")
+        Log.d(TAG, "handle: ${callDetails.handle}")
+        Log.d(TAG, "handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
+        Log.d(TAG, "callerDisplayName: '${callDetails.callerDisplayName}'")
+        Log.d(TAG, "callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}")
+        Log.d(TAG, "callDirection: ${callDetails.callDirection}")
+        Log.d(TAG, "accountHandle: ${callDetails.accountHandle}")
+        Log.d(TAG, "callProperties: ${callDetails.callProperties}")
+        Log.d(TAG, "callCapabilities: ${callDetails.callCapabilities}")
+        Log.d(TAG, "creationTimeMillis: ${callDetails.creationTimeMillis}")
+        val extras = callDetails.extras
+        if (extras != null && !extras.isEmpty) {
+            for (key in extras.keySet()) {
+                Log.d(TAG, "extras[$key]: ${extras.get(key)}")
+            }
+        } else {
+            Log.d(TAG, "extras: (empty)")
+        }
+        val intentExtras = callDetails.intentExtras
+        if (intentExtras != null && !intentExtras.isEmpty) {
+            for (key in intentExtras.keySet()) {
+                Log.d(TAG, "intentExtras[$key]: ${intentExtras.get(key)}")
+            }
+        } else {
+            Log.d(TAG, "intentExtras: (empty)")
+        }
+        Log.d(TAG, "===== End Call.Details dump =====")
+    }
+
     private suspend fun processCall(callDetails: Call.Details): CallResponse {
+        dumpCallDetails(callDetails)
+
         val number = callDetails.handle?.schemeSpecificPart
         val metadata = CallMetadata(
             isContact = ContactsHelper.isContact(applicationContext, number),
@@ -83,8 +115,10 @@ class CallBlockerService : CallScreeningService() {
             ),
             callerDisplayName = callDetails.callerDisplayName
         )
+        Log.d(TAG, "Evaluation — isContact: ${metadata.isContact}, verification: ${metadata.verificationStatus}, hasDisplayName: ${!metadata.callerDisplayName.isNullOrBlank()}")
         val result = screener.evaluate(metadata)
 
+        Log.d(TAG, "Screening result — shouldBlock: ${result.shouldBlock}, action: ${result.action}")
         if (!result.shouldBlock) return CallResponseSpec.allow().toCallResponse()
 
         try {

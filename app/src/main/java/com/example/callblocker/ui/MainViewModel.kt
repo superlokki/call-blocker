@@ -9,6 +9,7 @@ import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.SettingsRepository
+import com.example.callblocker.service.CallLogHelper
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -127,6 +128,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearHistory() {
         viewModelScope.launch {
             try {
+                val numbers = dao.getAllNumbers()
+                CallLogHelper.deleteNumbers(app, numbers)
                 dao.deleteAll()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to clear history", e)

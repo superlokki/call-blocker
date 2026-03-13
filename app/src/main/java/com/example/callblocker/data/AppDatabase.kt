@@ -37,7 +37,12 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private fun buildDatabase(context: Context): AppDatabase {
-            System.loadLibrary("sqlcipher")
+            try {
+                System.loadLibrary("sqlcipher")
+            } catch (e: UnsatisfiedLinkError) {
+                Log.e(TAG, "Failed to load SQLCipher native library", e)
+                throw e
+            }
             deleteUnencryptedDatabase(context)
             val passphrase = DatabaseKeyManager.getPassphrase(context)
             val factory = SupportOpenHelperFactory(passphrase)
@@ -72,7 +77,10 @@ abstract class AppDatabase : RoomDatabase() {
                     if (read == 16) String(bytes, Charsets.US_ASCII) else null
                 }
             } catch (e: Exception) {
-                null
+                Log.e(TAG, "Failed to read database header for encryption detection — " +
+                        "deleting database as precaution", e)
+                context.deleteDatabase(DB_NAME)
+                return
             }
 
             if (header != null && header.startsWith("SQLite format 3")) {

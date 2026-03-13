@@ -36,76 +36,42 @@ class SettingsRepository(private val context: Context) {
         val ALLOW_IDENTIFIED = booleanPreferencesKey("allow_identified_calls")
     }
 
-    val isBlockingEnabled: Flow<Boolean> = context.dataStore.data
-        .catch { e ->
-            Log.e(TAG, "Failed to read DataStore", e)
-            emit(emptyPreferences())
-        }
-        .map { prefs ->
-            prefs[Keys.BLOCKING_ENABLED] ?: true
-        }
-
-    val blockingMode: Flow<BlockingAction> = context.dataStore.data
-        .catch { e ->
-            Log.e(TAG, "Failed to read DataStore", e)
-            emit(emptyPreferences())
-        }
-        .map { prefs ->
-            val raw = prefs[Keys.BLOCKING_MODE] ?: BlockingAction.NOTIFY.name
-            try {
-                BlockingAction.valueOf(raw)
-            } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "Unknown blocking mode '$raw', defaulting to NOTIFY", e)
-                BlockingAction.NOTIFY
+    private fun <T> preferencesFlow(transform: (Preferences) -> T): Flow<T> =
+        context.dataStore.data
+            .catch { e ->
+                Log.e(TAG, "Failed to read DataStore", e)
+                emit(emptyPreferences())
             }
-        }
+            .map(transform)
 
-    val allowVerifiedCalls: Flow<Boolean> = context.dataStore.data
-        .catch { e ->
-            Log.e(TAG, "Failed to read DataStore", e)
-            emit(emptyPreferences())
-        }
-        .map { prefs ->
-            prefs[Keys.ALLOW_VERIFIED] ?: false
-        }
+    val isBlockingEnabled: Flow<Boolean> = preferencesFlow { prefs ->
+        prefs[Keys.BLOCKING_ENABLED] ?: true
+    }
 
-    val allowIdentifiedCalls: Flow<Boolean> = context.dataStore.data
-        .catch { e ->
-            Log.e(TAG, "Failed to read DataStore", e)
-            emit(emptyPreferences())
-        }
-        .map { prefs ->
-            prefs[Keys.ALLOW_IDENTIFIED] ?: false
-        }
+    val blockingMode: Flow<BlockingAction> = preferencesFlow { prefs ->
+        parseBlockingMode(prefs[Keys.BLOCKING_MODE])
+    }
 
-    val screeningSettings: Flow<ScreeningSettings> = context.dataStore.data
-        .catch { e ->
-            Log.e(TAG, "Failed to read DataStore", e)
-            emit(emptyPreferences())
-        }
-        .map { prefs ->
-            val modeRaw = prefs[Keys.BLOCKING_MODE] ?: BlockingAction.NOTIFY.name
-            val mode = try {
-                BlockingAction.valueOf(modeRaw)
-            } catch (_: IllegalArgumentException) {
-                BlockingAction.NOTIFY
-            }
-            ScreeningSettings(
-                isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
-                blockingMode = mode,
-                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false,
-                allowIdentifiedCalls = prefs[Keys.ALLOW_IDENTIFIED] ?: false
-            )
-        }
+    val allowVerifiedCalls: Flow<Boolean> = preferencesFlow { prefs ->
+        prefs[Keys.ALLOW_VERIFIED] ?: false
+    }
 
-    val onboardingCompleted: Flow<Boolean> = context.dataStore.data
-        .catch { e ->
-            Log.e(TAG, "Failed to read DataStore", e)
-            emit(emptyPreferences())
-        }
-        .map { prefs ->
-            prefs[Keys.ONBOARDING_COMPLETED] ?: false
-        }
+    val allowIdentifiedCalls: Flow<Boolean> = preferencesFlow { prefs ->
+        prefs[Keys.ALLOW_IDENTIFIED] ?: false
+    }
+
+    val screeningSettings: Flow<ScreeningSettings> = preferencesFlow { prefs ->
+        ScreeningSettings(
+            isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
+            blockingMode = parseBlockingMode(prefs[Keys.BLOCKING_MODE]),
+            allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false,
+            allowIdentifiedCalls = prefs[Keys.ALLOW_IDENTIFIED] ?: false
+        )
+    }
+
+    val onboardingCompleted: Flow<Boolean> = preferencesFlow { prefs ->
+        prefs[Keys.ONBOARDING_COMPLETED] ?: false
+    }
 
     suspend fun setOnboardingCompleted() {
         context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = true }
@@ -125,5 +91,15 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAllowIdentifiedCalls(allowed: Boolean) {
         context.dataStore.edit { it[Keys.ALLOW_IDENTIFIED] = allowed }
+    }
+
+    private fun parseBlockingMode(raw: String?): BlockingAction {
+        val value = raw ?: return BlockingAction.NOTIFY
+        return try {
+            BlockingAction.valueOf(value)
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "Unknown blocking mode '$value', defaulting to NOTIFY", e)
+            BlockingAction.NOTIFY
+        }
     }
 }

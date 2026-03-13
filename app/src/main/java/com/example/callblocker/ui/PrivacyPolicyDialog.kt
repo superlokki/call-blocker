@@ -35,9 +35,6 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
 
 private val PRIVACY_POLICY_TEXT = """
 Dernière mise à jour : février 2026
-Last updated: February 2026
-
-── Français ──
 
 Callblocker est une application de blocage d'appels qui fonctionne entièrement en local sur votre appareil.
 
@@ -47,7 +44,7 @@ Données collectées
 • Mode de blocage appliqué
 
 Stockage et partage
-• Toutes les données sont stockées localement sur votre appareil (base de données SQLite).
+• Toutes les données sont stockées localement sur votre appareil (base de données chiffrée).
 • Aucune donnée n'est envoyée à un serveur distant.
 • Aucune donnée n'est partagée avec des tiers.
 • Aucun outil d'analyse ou de suivi n'est utilisé.
@@ -67,35 +64,4 @@ Vos droits
 
 Contact
 Pour toute question, ouvrez un ticket sur le dépôt GitHub du projet.
-
-── English ──
-
-Callblocker is a call blocking application that operates entirely on your device.
-
-Data collected
-• Phone numbers of blocked calls
-• Date and time of blocking
-• Blocking mode applied
-
-Storage and sharing
-• All data is stored locally on your device (SQLite database).
-• No data is sent to any remote server.
-• No data is shared with third parties.
-• No analytics or tracking tools are used.
-
-Permissions used
-• Read contacts: to identify whether a caller is in your contacts.
-• Notifications: to inform you when a call is blocked.
-• Call screening: to intercept and block unwanted calls.
-
-Data retention
-• Blocked call records are automatically deleted after 90 days.
-• Only the 200 most recent calls are displayed in the history.
-
-Your rights
-• You can delete the blocked call history at any time using the "Clear history" button.
-• Uninstalling the app removes all associated data.
-
-Contact
-For any questions, open an issue on the project's GitHub repository.
 """.trimIndent()

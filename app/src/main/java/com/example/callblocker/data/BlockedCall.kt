@@ -1,3 +1,4 @@
+
 package com.example.callblocker.data
 
 import androidx.room.Entity
@@ -21,4 +22,9 @@ data class BlockedCall(
     val number: String,
     val timestamp: Long,
     val action: BlockingAction
-)
+) {
+    init {
+        require(number.isNotBlank()) { "number must not be blank" }
+        require(timestamp > 0) { "timestamp must be positive" }
+    }
+}

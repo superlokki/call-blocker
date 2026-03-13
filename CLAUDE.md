@@ -50,12 +50,12 @@ MVVM with three layers under `app/src/main/java/com/example/callblocker/`:
 
 ## Key Technical Details
 
-- **Min/Compile/Target SDK:** 36 — uses `CallScreeningService` (API 29+) and `RoleManager` for call screening role
+- **Min SDK:** 35, **Compile/Target SDK:** 36 — uses `CallScreeningService` (API 29+) and `RoleManager` for call screening role
 - **Annotation processing:** KSP (not kapt) for Room code generation
 - **State management:** `SettingsRepository` exposes `Flow<T>`, ViewModel converts to `StateFlow` with `stateIn(WhileSubscribed(5000))`
 - **Testing:** MockK for mocking, Turbine for Flow testing, in-memory Room DB for DAO tests. Unit test config: `returnDefaultValues = true`
 - **Strings:** All in `res/values/strings.xml`, marked `translatable="false"` (French only)
-- **Release build:** R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`). Debug logs (Log.d/Log.v) stripped via ProGuard rules
+- **Release build:** R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`). Debug logs (Log.d/Log.v) stripped via ProGuard rules. Log.w/e/i are preserved for operational diagnostics
 - **Notifications:** Lock screen visibility set to PRIVATE (phone numbers hidden)
 
 ## Conventions

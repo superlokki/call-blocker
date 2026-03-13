@@ -99,9 +99,6 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     var contactsGranted by remember {
         mutableStateOf(hasContactsPermission(context))
     }
-    var callLogGranted by remember {
-        mutableStateOf(hasCallLogPermission(context))
-    }
     var permanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
     // Role state
@@ -115,7 +112,6 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         contactsGranted = results[android.Manifest.permission.READ_CONTACTS] == true
-        callLogGranted = results[android.Manifest.permission.WRITE_CALL_LOG] == true
 
         if (!contactsGranted && activity != null) {
             permanentlyDenied = !activity.shouldShowRequestPermissionRationale(
@@ -142,7 +138,6 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 contactsGranted = hasContactsPermission(context)
-                callLogGranted = hasCallLogPermission(context)
                 roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
                 if (contactsGranted) permanentlyDenied = false
             }
@@ -212,14 +207,15 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
             // Role card — shown when permissions OK but role not held
             if (contactsGranted && !roleHeld) {
                 item {
+                    val roleUnavailableMsg = stringResource(R.string.error_role_unavailable)
                     RoleCard(
                         onActivate = {
-                            roleManager?.let {
-                                if (it.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
-                                    roleLauncher.launch(
-                                        it.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
-                                    )
-                                }
+                            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
+                                roleLauncher.launch(
+                                    roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+                                )
+                            } else {
+                                viewModel.reportError(roleUnavailableMsg)
                             }
                         }
                     )
@@ -427,7 +423,7 @@ private fun StatusCard(enabled: Boolean, blockedCount: Int, onToggle: (Boolean) 
 private fun ModeCard(
     selectedMode: BlockingAction,
     onModeSelected: (BlockingAction) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -456,25 +452,23 @@ private fun ModeCard(
                         onClick = null,
                         enabled = enabled
                     )
+                    val icon = when (action) {
+                        BlockingAction.SILENT -> Icons.Outlined.CallEnd
+                        BlockingAction.NOTIFY -> Icons.Outlined.Notifications
+                        BlockingAction.VOICEMAIL -> Icons.Outlined.Voicemail
+                    }
+                    val labelRes = when (action) {
+                        BlockingAction.SILENT -> R.string.mode_silent
+                        BlockingAction.NOTIFY -> R.string.mode_notify
+                        BlockingAction.VOICEMAIL -> R.string.mode_voicemail
+                    }
                     Icon(
-                        when (action) {
-                            BlockingAction.SILENT -> Icons.Outlined.CallEnd
-                            BlockingAction.NOTIFY -> Icons.Outlined.Notifications
-                            BlockingAction.VOICEMAIL -> Icons.Outlined.Voicemail
-                        },
-                        contentDescription = stringResource(when (action) {
-                            BlockingAction.SILENT -> R.string.mode_silent
-                            BlockingAction.NOTIFY -> R.string.mode_notify
-                            BlockingAction.VOICEMAIL -> R.string.mode_voicemail
-                        }),
+                        icon,
+                        contentDescription = null, // adjacent Text provides the label
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        stringResource(when (action) {
-                            BlockingAction.SILENT -> R.string.mode_silent
-                            BlockingAction.NOTIFY -> R.string.mode_notify
-                            BlockingAction.VOICEMAIL -> R.string.mode_voicemail
-                        }),
+                        stringResource(labelRes),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -489,7 +483,7 @@ private fun TrustSignalsCard(
     onAllowVerifiedChanged: (Boolean) -> Unit,
     allowIdentified: Boolean,
     onAllowIdentifiedChanged: (Boolean) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -632,6 +626,3 @@ private fun BlockedCallItem(call: BlockedCall) {
 
 private fun hasContactsPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-
-private fun hasCallLogPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, android.Manifest.permission.WRITE_CALL_LOG) == PackageManager.PERMISSION_GRANTED

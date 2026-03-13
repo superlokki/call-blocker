@@ -12,6 +12,11 @@ object ContactsHelper {
 
     private const val TAG = "CallBlocker"
 
+    /**
+     * Returns `true` (treat as contact) whenever we cannot determine contact status,
+     * implementing the fail-safe principle. This ensures calls are never blocked due
+     * to permission or query failures.
+     */
     fun isContact(context: Context, phoneNumber: String?): Boolean {
         if (phoneNumber.isNullOrBlank()) return false
 

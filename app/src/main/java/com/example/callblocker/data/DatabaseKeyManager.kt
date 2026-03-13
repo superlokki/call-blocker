@@ -1,15 +1,29 @@
 package com.example.callblocker.data
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
 import java.security.KeyStore
+import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/**
+ * Manages the SQLCipher database encryption passphrase.
+ *
+ * A random 32-byte passphrase is generated once, encrypted with an AES-256-GCM key
+ * stored in the Android Keystore, and persisted (encrypted) in SharedPreferences.
+ * On subsequent launches the encrypted passphrase is decrypted via the Keystore key.
+ *
+ * If the Keystore key is invalidated (e.g. device factory reset, secure lock screen change),
+ * decryption fails. In that case the corrupted prefs and database are deleted and a fresh
+ * passphrase is generated — call history is lost but the app remains functional.
+ */
 object DatabaseKeyManager {
 
     private const val TAG = "CallBlocker"
@@ -18,24 +32,31 @@ object DatabaseKeyManager {
     private const val PREFS_KEY_ENCRYPTED = "encrypted_passphrase"
     private const val PREFS_KEY_IV = "passphrase_iv"
 
-    fun getPassphrase(context: android.content.Context): ByteArray {
-        val prefs = context.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
+    fun getPassphrase(context: Context): ByteArray {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val encryptedBase64 = prefs.getString(PREFS_KEY_ENCRYPTED, null)
         val ivBase64 = prefs.getString(PREFS_KEY_IV, null)
 
         if (encryptedBase64 != null && ivBase64 != null) {
-            return decrypt(
-                android.util.Base64.decode(encryptedBase64, android.util.Base64.NO_WRAP),
-                android.util.Base64.decode(ivBase64, android.util.Base64.NO_WRAP)
-            )
+            try {
+                return decrypt(
+                    Base64.decode(encryptedBase64, Base64.NO_WRAP),
+                    Base64.decode(ivBase64, Base64.NO_WRAP)
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to decrypt DB passphrase — Keystore key likely invalidated. " +
+                        "Clearing encrypted passphrase and database to regenerate.", e)
+                prefs.edit { clear() }
+                context.deleteDatabase("callblocker.db")
+            }
         }
 
         val passphrase = generateRandomPassphrase()
         val (encrypted, iv) = encrypt(passphrase)
 
         prefs.edit {
-            putString(PREFS_KEY_ENCRYPTED, android.util.Base64.encodeToString(encrypted, android.util.Base64.NO_WRAP))
-            putString(PREFS_KEY_IV, android.util.Base64.encodeToString(iv, android.util.Base64.NO_WRAP))
+            putString(PREFS_KEY_ENCRYPTED, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            putString(PREFS_KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
         }
 
         return passphrase
@@ -43,7 +64,7 @@ object DatabaseKeyManager {
 
     private fun generateRandomPassphrase(): ByteArray {
         val bytes = ByteArray(32)
-        java.security.SecureRandom().nextBytes(bytes)
+        SecureRandom().nextBytes(bytes)
         return bytes
     }
 

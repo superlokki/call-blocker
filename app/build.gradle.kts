@@ -34,7 +34,7 @@ android {
 
     defaultConfig {
         applicationId = "com.supernono.callblocker"
-        minSdk = 36
+        minSdk = 35
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -66,6 +66,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     buildToolsVersion = "36.1.0"
 }

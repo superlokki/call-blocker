@@ -108,4 +108,80 @@ class BlockedCallDaoTest {
         assertEquals(2, ids.distinct().size)
         assertTrue(ids.all { it > 0 })
     }
+
+    // --- deleteOlderThan ---
+
+    @Test
+    fun deleteOlderThan_removesOldRecords() = runTest {
+        dao.insert(BlockedCall(number = "old", timestamp = 1000L, action = BlockingAction.SILENT))
+        dao.insert(BlockedCall(number = "new", timestamp = 3000L, action = BlockingAction.NOTIFY))
+
+        dao.deleteOlderThan(2000L)
+
+        val calls = dao.getAll().first()
+        assertEquals(1, calls.size)
+        assertEquals("new", calls[0].number)
+    }
+
+    @Test
+    fun deleteOlderThan_preservesRecordsAtCutoff() = runTest {
+        dao.insert(BlockedCall(number = "exact", timestamp = 2000L, action = BlockingAction.SILENT))
+        dao.insert(BlockedCall(number = "newer", timestamp = 3000L, action = BlockingAction.NOTIFY))
+
+        // cutoff is 2000, query is "timestamp < cutoff", so exact (2000) should be preserved
+        dao.deleteOlderThan(2000L)
+
+        val calls = dao.getAll().first()
+        assertEquals(2, calls.size)
+    }
+
+    @Test
+    fun deleteOlderThan_emptyTableDoesNotThrow() = runTest {
+        dao.deleteOlderThan(System.currentTimeMillis())
+        assertEquals(0, dao.getCount().first())
+    }
+
+    // --- getAllNumbers ---
+
+    @Test
+    fun getAllNumbers_returnsDistinctNumbers() = runTest {
+        dao.insert(BlockedCall(number = "+33600000001", timestamp = 1000L, action = BlockingAction.SILENT))
+        dao.insert(BlockedCall(number = "+33600000001", timestamp = 2000L, action = BlockingAction.NOTIFY))
+        dao.insert(BlockedCall(number = "+33600000002", timestamp = 3000L, action = BlockingAction.VOICEMAIL))
+
+        val numbers = dao.getAllNumbers()
+        assertEquals(2, numbers.size)
+        assertTrue(numbers.contains("+33600000001"))
+        assertTrue(numbers.contains("+33600000002"))
+    }
+
+    @Test
+    fun getAllNumbers_emptyTableReturnsEmptyList() = runTest {
+        val numbers = dao.getAllNumbers()
+        assertTrue(numbers.isEmpty())
+    }
+
+    // --- getAll 200-row limit ---
+
+    @Test
+    fun getAll_limitsTo200Records() = runTest {
+        repeat(210) { i ->
+            dao.insert(BlockedCall(number = "num$i", timestamp = i.toLong() + 1, action = BlockingAction.NOTIFY))
+        }
+
+        val calls = dao.getAll().first()
+        assertEquals(200, calls.size)
+        // Should return the 200 most recent (highest timestamps)
+        assertEquals("num209", calls[0].number)
+    }
+
+    @Test
+    fun getCount_returnsFullCountNotLimited() = runTest {
+        repeat(210) { i ->
+            dao.insert(BlockedCall(number = "num$i", timestamp = i.toLong() + 1, action = BlockingAction.NOTIFY))
+        }
+
+        // getCount returns total, not limited by LIMIT 200
+        assertEquals(210, dao.getCount().first())
+    }
 }

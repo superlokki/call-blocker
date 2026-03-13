@@ -3,7 +3,6 @@ package com.example.callblocker.service
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
-import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import kotlinx.coroutines.flow.first
 
@@ -12,8 +11,8 @@ enum class VerificationStatus {
 
     companion object {
         fun fromConnectionStatus(status: Int): VerificationStatus = when (status) {
-            1 -> PASSED  // Connection.VERIFICATION_STATUS_PASSED
-            2 -> FAILED  // Connection.VERIFICATION_STATUS_FAILED
+            android.telecom.Connection.VERIFICATION_STATUS_PASSED -> PASSED
+            android.telecom.Connection.VERIFICATION_STATUS_FAILED -> FAILED
             else -> NOT_VERIFIED
         }
     }
@@ -25,30 +24,45 @@ data class CallMetadata(
     val callerDisplayName: String? = null
 )
 
-data class ScreeningResult(
-    val shouldBlock: Boolean,
-    val action: BlockingAction = BlockingAction.NOTIFY
-)
+/**
+ * Screening decision: either [Allow] (let the call through) or [Block] with a specific action.
+ * Using a sealed class makes illegal states unrepresentable — there is no way to have
+ * a "not blocked" result carrying a blocking action.
+ */
+sealed class ScreeningDecision {
+    data object Allow : ScreeningDecision()
+    data class Block(val action: BlockingAction) : ScreeningDecision()
+}
 
 class CallScreener(
     private val settings: SettingsRepository,
     private val dao: BlockedCallDao
 ) {
-    suspend fun evaluate(metadata: CallMetadata): ScreeningResult {
+    /**
+     * Evaluates whether an incoming call should be blocked.
+     *
+     * Evaluation priority (first match wins):
+     * 1. Blocking disabled → allow
+     * 2. Caller is a contact → allow
+     * 3. STIR/SHAKEN verified (if setting enabled) → allow
+     * 4. Caller ID present (if setting enabled) → allow
+     * 5. Otherwise → block with configured mode
+     */
+    suspend fun evaluate(metadata: CallMetadata): ScreeningDecision {
         val s = settings.screeningSettings.first()
 
-        if (!s.isBlockingEnabled) return ScreeningResult(shouldBlock = false)
-        if (metadata.isContact) return ScreeningResult(shouldBlock = false)
+        if (!s.isBlockingEnabled) return ScreeningDecision.Allow
+        if (metadata.isContact) return ScreeningDecision.Allow
 
         if (s.allowVerifiedCalls && metadata.verificationStatus == VerificationStatus.PASSED) {
-            return ScreeningResult(shouldBlock = false)
+            return ScreeningDecision.Allow
         }
 
         if (s.allowIdentifiedCalls && !metadata.callerDisplayName.isNullOrBlank()) {
-            return ScreeningResult(shouldBlock = false)
+            return ScreeningDecision.Allow
         }
 
-        return ScreeningResult(shouldBlock = true, action = s.blockingMode)
+        return ScreeningDecision.Block(action = s.blockingMode)
     }
 
     suspend fun logBlockedCall(number: String, action: BlockingAction) {

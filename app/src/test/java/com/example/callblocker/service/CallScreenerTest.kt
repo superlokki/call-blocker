@@ -11,7 +11,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -52,7 +51,7 @@ class CallScreenerTest {
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -61,7 +60,7 @@ class CallScreenerTest {
 
         val result = screener.evaluate(CallMetadata(isContact = true))
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -70,8 +69,8 @@ class CallScreenerTest {
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 
-        assertTrue(result.shouldBlock)
-        assertEquals(BlockingAction.NOTIFY, result.action)
+        assertTrue(result is ScreeningDecision.Block)
+        assertEquals(BlockingAction.NOTIFY, (result as ScreeningDecision.Block).action)
     }
 
     @Test
@@ -81,8 +80,8 @@ class CallScreenerTest {
 
             val result = screener.evaluate(CallMetadata(isContact = false))
 
-            assertTrue(result.shouldBlock)
-            assertEquals(mode, result.action)
+            assertTrue(result is ScreeningDecision.Block)
+            assertEquals(mode, (result as ScreeningDecision.Block).action)
         }
     }
 
@@ -99,7 +98,7 @@ class CallScreenerTest {
             )
         )
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -113,7 +112,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
@@ -127,7 +126,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
@@ -141,7 +140,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     // --- Caller ID (CNAM) ---
@@ -157,7 +156,7 @@ class CallScreenerTest {
             )
         )
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -171,7 +170,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
@@ -185,7 +184,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
@@ -199,7 +198,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
@@ -213,7 +212,7 @@ class CallScreenerTest {
             )
         )
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     // --- Priority and combinations ---
@@ -229,7 +228,7 @@ class CallScreenerTest {
             )
         )
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -243,7 +242,7 @@ class CallScreenerTest {
             )
         )
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -258,7 +257,7 @@ class CallScreenerTest {
             )
         )
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -273,7 +272,7 @@ class CallScreenerTest {
             )
         )
 
-        assertFalse(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
@@ -282,7 +281,7 @@ class CallScreenerTest {
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 
-        assertTrue(result.shouldBlock)
+        assertTrue(result is ScreeningDecision.Block)
     }
 
     // --- VerificationStatus.fromConnectionStatus ---
@@ -342,7 +341,7 @@ class CallScreenerTest {
 
         try {
             screener.logBlockedCall("+33600000000", BlockingAction.VOICEMAIL)
-            assertFalse("Should have thrown", true)
+            assertTrue("Should have thrown", false)
         } catch (e: RuntimeException) {
             assertEquals("DB full", e.message)
         }

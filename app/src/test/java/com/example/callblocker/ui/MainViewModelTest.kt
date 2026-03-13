@@ -7,6 +7,7 @@ import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.SettingsRepository
+import com.example.callblocker.service.CallLogHelper
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -43,13 +44,17 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         mockkObject(AppDatabase.Companion)
+        mockkObject(CallLogHelper)
         every { AppDatabase.getInstance(any()) } returns database
         every { database.blockedCallDao() } returns dao
+        every { CallLogHelper.deleteNumbers(any(), any()) } returns 0
 
         mockkConstructor(SettingsRepository::class)
         every { anyConstructed<SettingsRepository>().isBlockingEnabled } returns flowOf(true)
         every { anyConstructed<SettingsRepository>().blockingMode } returns flowOf(BlockingAction.NOTIFY)
         every { anyConstructed<SettingsRepository>().onboardingCompleted } returns flowOf(false)
+        every { anyConstructed<SettingsRepository>().allowVerifiedCalls } returns flowOf(false)
+        every { anyConstructed<SettingsRepository>().allowIdentifiedCalls } returns flowOf(false)
 
         every { dao.getAll() } returns flowOf(emptyList())
         every { dao.getCount() } returns flowOf(0)
@@ -103,6 +108,20 @@ class MainViewModelTest {
         }
     }
 
+    @Test
+    fun `allowVerifiedCalls reflects settings value`() = runTest {
+        viewModel.allowVerifiedCalls.test {
+            assertFalse(awaitItem())
+        }
+    }
+
+    @Test
+    fun `allowIdentifiedCalls reflects settings value`() = runTest {
+        viewModel.allowIdentifiedCalls.test {
+            assertFalse(awaitItem())
+        }
+    }
+
     // --- Actions ---
 
     @Test
@@ -124,6 +143,24 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `setAllowVerifiedCalls calls settings`() = runTest {
+        coEvery { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any()) } returns Unit
+
+        viewModel.setAllowVerifiedCalls(true)
+
+        coVerify { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(true) }
+    }
+
+    @Test
+    fun `setAllowIdentifiedCalls calls settings`() = runTest {
+        coEvery { anyConstructed<SettingsRepository>().setAllowIdentifiedCalls(any()) } returns Unit
+
+        viewModel.setAllowIdentifiedCalls(true)
+
+        coVerify { anyConstructed<SettingsRepository>().setAllowIdentifiedCalls(true) }
+    }
+
+    @Test
     fun `completeOnboarding calls settings`() = runTest {
         coEvery { anyConstructed<SettingsRepository>().setOnboardingCompleted() } returns Unit
 
@@ -139,6 +176,20 @@ class MainViewModelTest {
         viewModel.clearHistory()
 
         coVerify { dao.deleteAll() }
+    }
+
+    @Test
+    fun `clearHistory calls getAllNumbers then deleteAll then deleteNumbers`() = runTest {
+        val numbers = listOf("+33600000001", "+33600000002")
+        coEvery { dao.getAllNumbers() } returns numbers
+        coEvery { dao.deleteAll() } returns Unit
+
+        viewModel.clearHistory()
+
+        coVerify(ordering = io.mockk.Ordering.ORDERED) {
+            dao.getAllNumbers()
+            dao.deleteAll()
+        }
     }
 
     // --- Error propagation ---
@@ -168,8 +219,32 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `setAllowVerifiedCalls emits error on failure`() = runTest {
+        coEvery {
+            anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any())
+        } throws RuntimeException("fail")
+
+        viewModel.errorEvent.test {
+            viewModel.setAllowVerifiedCalls(true)
+            assertEquals("Error", awaitItem())
+        }
+    }
+
+    @Test
+    fun `setAllowIdentifiedCalls emits error on failure`() = runTest {
+        coEvery {
+            anyConstructed<SettingsRepository>().setAllowIdentifiedCalls(any())
+        } throws RuntimeException("fail")
+
+        viewModel.errorEvent.test {
+            viewModel.setAllowIdentifiedCalls(true)
+            assertEquals("Error", awaitItem())
+        }
+    }
+
+    @Test
     fun `clearHistory emits error on failure`() = runTest {
-        coEvery { dao.deleteAll() } throws RuntimeException("fail")
+        coEvery { dao.getAllNumbers() } throws RuntimeException("fail")
 
         viewModel.errorEvent.test {
             viewModel.clearHistory()

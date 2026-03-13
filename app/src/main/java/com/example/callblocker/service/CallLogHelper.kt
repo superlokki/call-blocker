@@ -31,9 +31,9 @@ object CallLogHelper {
                 )
                 totalDeleted += deleted
             } catch (e: SecurityException) {
-                Log.e(TAG, "SecurityException deleting call log entry for $number", e)
+                Log.e(TAG, "SecurityException deleting call log entry", e)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to delete call log entry for $number", e)
+                Log.e(TAG, "Failed to delete call log entry", e)
             }
         }
         Log.d(TAG, "Deleted $totalDeleted entries from system call log")

@@ -8,25 +8,32 @@ import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import com.example.callblocker.service.CallLogHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "CallBlocker"
+        // Prune blocked call records older than 90 days on startup to keep the database manageable
         private const val RETENTION_DAYS = 90L
     }
 
     private val app = application
     private val settings = SettingsRepository(application)
     private val dao = AppDatabase.getInstance(application).blockedCallDao()
+    private val sharing = SharingStarted.WhileSubscribed(5000)
+    private val defaults = ScreeningSettings()
 
     init {
         viewModelScope.launch {
@@ -43,97 +50,92 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val errorEvent = _errorEvent.asSharedFlow()
 
     val onboardingCompleted = settings.onboardingCompleted.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), null
+        viewModelScope, sharing, null
     )
 
     val isBlockingEnabled = settings.isBlockingEnabled.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), true
+        viewModelScope, sharing, defaults.isBlockingEnabled
     )
 
     val blockingMode = settings.blockingMode.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), BlockingAction.NOTIFY
+        viewModelScope, sharing, defaults.blockingMode
     )
 
     val allowVerifiedCalls = settings.allowVerifiedCalls.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), false
+        viewModelScope, sharing, defaults.allowVerifiedCalls
     )
 
     val allowIdentifiedCalls = settings.allowIdentifiedCalls.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), false
+        viewModelScope, sharing, defaults.allowIdentifiedCalls
     )
 
-    val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll().stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
-    )
-
-    val blockedCount = dao.getCount().stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5000), 0
-    )
-
-    fun setBlockingEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            try {
-                settings.setBlockingEnabled(enabled)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save blocking enabled setting", e)
-                _errorEvent.emit(app.getString(R.string.error_save))
-            }
+    val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll()
+        .catch { e ->
+            Log.e(TAG, "Failed to observe blocked calls", e)
+            emit(emptyList())
         }
+        .stateIn(viewModelScope, sharing, emptyList())
+
+    val blockedCount = dao.getCount()
+        .catch { e ->
+            Log.e(TAG, "Failed to observe blocked count", e)
+            emit(0)
+        }
+        .stateIn(viewModelScope, sharing, 0)
+
+    fun setBlockingEnabled(enabled: Boolean) = launchSetting {
+        settings.setBlockingEnabled(enabled)
     }
 
-    fun setBlockingMode(mode: BlockingAction) {
-        viewModelScope.launch {
-            try {
-                settings.setBlockingMode(mode)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save blocking mode", e)
-                _errorEvent.emit(app.getString(R.string.error_save))
-            }
-        }
+    fun setBlockingMode(mode: BlockingAction) = launchSetting {
+        settings.setBlockingMode(mode)
     }
 
-    fun setAllowVerifiedCalls(allowed: Boolean) {
-        viewModelScope.launch {
-            try {
-                settings.setAllowVerifiedCalls(allowed)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save allow verified calls setting", e)
-                _errorEvent.emit(app.getString(R.string.error_save))
-            }
-        }
+    fun setAllowVerifiedCalls(allowed: Boolean) = launchSetting {
+        settings.setAllowVerifiedCalls(allowed)
     }
 
-    fun setAllowIdentifiedCalls(allowed: Boolean) {
-        viewModelScope.launch {
-            try {
-                settings.setAllowIdentifiedCalls(allowed)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save allow identified calls setting", e)
-                _errorEvent.emit(app.getString(R.string.error_save))
-            }
-        }
+    fun setAllowIdentifiedCalls(allowed: Boolean) = launchSetting {
+        settings.setAllowIdentifiedCalls(allowed)
     }
 
-    fun completeOnboarding() {
-        viewModelScope.launch {
-            try {
-                settings.setOnboardingCompleted()
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save onboarding state", e)
-                _errorEvent.emit(app.getString(R.string.error_save))
-            }
-        }
+    fun completeOnboarding() = launchSetting {
+        settings.setOnboardingCompleted()
     }
 
     fun clearHistory() {
         viewModelScope.launch {
             try {
                 val numbers = dao.getAllNumbers()
-                CallLogHelper.deleteNumbers(app, numbers)
                 dao.deleteAll()
+                // Best-effort cleanup of system call log (irreversible, so done after DB clear)
+                try {
+                    withContext(Dispatchers.IO) {
+                        CallLogHelper.deleteNumbers(app, numbers)
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "System call log cleanup failed (non-critical)", e)
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to clear history", e)
                 _errorEvent.emit(app.getString(R.string.error_clear))
+            }
+        }
+    }
+
+    fun reportError(message: String) {
+        viewModelScope.launch {
+            _errorEvent.emit(message)
+        }
+    }
+
+    private fun launchSetting(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to save setting", e)
+                _errorEvent.emit(app.getString(R.string.error_save))
             }
         }
     }

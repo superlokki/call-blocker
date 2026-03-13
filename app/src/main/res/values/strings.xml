@@ -64,6 +64,7 @@
     <!-- Errors -->
     <string name="error_save" translatable="false">Erreur lors de la sauvegarde</string>
     <string name="error_clear" translatable="false">Erreur lors de la suppression</string>
+    <string name="error_role_unavailable" translatable="false">Le filtrage d\'appels n\'est pas disponible sur cet appareil</string>
 
     <!-- Privacy Policy -->
     <string name="privacy_policy" translatable="false">Politique de confidentialité</string>

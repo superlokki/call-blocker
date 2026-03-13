@@ -5,20 +5,22 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.example.callblocker.BuildConfig
 import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -29,6 +31,9 @@ class CallBlockerService : CallScreeningService() {
     companion object {
         private const val TAG = "CallBlocker"
         private const val CHANNEL_ID = "blocked_calls"
+        // Android kills the screening service if it does not respond within ~5s.
+        // We use 4.5s to leave margin. Any failure defaults to allowing the call —
+        // blocking a legitimate call is worse than missing a spam call.
         private const val PROCESS_TIMEOUT_MS = 4500L
         private val notificationId = AtomicInteger(0)
     }
@@ -39,14 +44,19 @@ class CallBlockerService : CallScreeningService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
     private lateinit var screener: CallScreener
+    private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
 
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "CallBlockerService created")
-        val settings = SettingsRepository(applicationContext)
-        val dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
-        screener = CallScreener(settings, dao)
-        createNotificationChannel()
+        try {
+            val settings = SettingsRepository(applicationContext)
+            val dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
+            screener = CallScreener(settings, dao)
+            createNotificationChannel()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to initialize CallBlockerService — calls will be allowed through", e)
+        }
     }
 
     override fun onDestroy() {
@@ -57,6 +67,13 @@ class CallBlockerService : CallScreeningService() {
 
     override fun onScreenCall(callDetails: Call.Details) {
         Log.d(TAG, "onScreenCall - incoming call")
+
+        // If initialization failed, allow the call through (fail-open)
+        if (!::screener.isInitialized) {
+            Log.e(TAG, "Screener not initialized, allowing call through")
+            respondToCall(callDetails, CallResponseSpec.allow().toCallResponse())
+            return
+        }
 
         scope.launch {
             val response = try {
@@ -85,27 +102,22 @@ class CallBlockerService : CallScreeningService() {
         Log.d(TAG, "callProperties: ${callDetails.callProperties}")
         Log.d(TAG, "callCapabilities: ${callDetails.callCapabilities}")
         Log.d(TAG, "creationTimeMillis: ${callDetails.creationTimeMillis}")
-        val extras = callDetails.extras
-        if (extras != null && !extras.isEmpty) {
-            for (key in extras.keySet()) {
-                Log.d(TAG, "extras[$key]: ${extras.get(key)}")
-            }
-        } else {
-            Log.d(TAG, "extras: (empty)")
-        }
-        val intentExtras = callDetails.intentExtras
-        if (intentExtras != null && !intentExtras.isEmpty) {
-            for (key in intentExtras.keySet()) {
-                Log.d(TAG, "intentExtras[$key]: ${intentExtras.get(key)}")
-            }
-        } else {
-            Log.d(TAG, "intentExtras: (empty)")
-        }
+        logBundle("extras", callDetails.extras)
+        logBundle("intentExtras", callDetails.intentExtras)
         Log.d(TAG, "===== End Call.Details dump =====")
     }
 
+    @Suppress("DEPRECATION") // Bundle.get() is the only way to dump unknown-typed extras
+    private fun logBundle(label: String, bundle: Bundle?) {
+        if (bundle != null && !bundle.isEmpty) {
+            for (key in bundle.keySet()) Log.d(TAG, "$label[$key]: ${bundle.get(key)}")
+        } else {
+            Log.d(TAG, "$label: (empty)")
+        }
+    }
+
     private suspend fun processCall(callDetails: Call.Details): CallResponse {
-        dumpCallDetails(callDetails)
+        if (BuildConfig.DEBUG) dumpCallDetails(callDetails)
 
         val number = callDetails.handle?.schemeSpecificPart
         val metadata = CallMetadata(
@@ -116,30 +128,35 @@ class CallBlockerService : CallScreeningService() {
             callerDisplayName = callDetails.callerDisplayName
         )
         Log.d(TAG, "Evaluation — isContact: ${metadata.isContact}, verification: ${metadata.verificationStatus}, hasDisplayName: ${!metadata.callerDisplayName.isNullOrBlank()}")
-        val result = screener.evaluate(metadata)
 
-        Log.d(TAG, "Screening result — shouldBlock: ${result.shouldBlock}, action: ${result.action}")
-        if (!result.shouldBlock) return CallResponseSpec.allow().toCallResponse()
+        return when (val decision = screener.evaluate(metadata)) {
+            is ScreeningDecision.Allow -> {
+                Log.d(TAG, "Screening result — allow")
+                CallResponseSpec.allow().toCallResponse()
+            }
+            is ScreeningDecision.Block -> {
+                Log.d(TAG, "Screening result — block with action: ${decision.action}")
 
-        try {
-            screener.logBlockedCall(
-                number ?: getString(R.string.unknown_number_short),
-                result.action
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to log blocked call: ${e.message}", e)
-        }
+                try {
+                    screener.logBlockedCall(
+                        number ?: getString(R.string.unknown_number_short),
+                        decision.action
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to log blocked call: ${e.message}", e)
+                }
 
-        if (result.action == BlockingAction.NOTIFY) {
-            try {
-                showNotification(number ?: getString(R.string.unknown_number))
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to show notification: ${e.message}", e)
+                if (decision.action == BlockingAction.NOTIFY) {
+                    try {
+                        showNotification(number ?: getString(R.string.unknown_number))
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to show notification: ${e.message}", e)
+                    }
+                }
+
+                CallResponseSpec.reject(decision.action).toCallResponse()
             }
         }
-
-        Log.d(TAG, "Blocking call with mode: ${result.action}")
-        return CallResponseSpec.reject(result.action).toCallResponse()
     }
 
     private fun CallResponseSpec.toCallResponse(): CallResponse {
@@ -153,8 +170,7 @@ class CallBlockerService : CallScreeningService() {
     }
 
     private fun createNotificationChannel() {
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager == null) {
+        val manager = notificationManager ?: run {
             Log.e(TAG, "NotificationManager unavailable, cannot create channel")
             return
         }
@@ -172,8 +188,7 @@ class CallBlockerService : CallScreeningService() {
             Log.w(TAG, "POST_NOTIFICATIONS not granted, skipping notification")
             return
         }
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager == null) {
+        val manager = notificationManager ?: run {
             Log.e(TAG, "NotificationManager unavailable, cannot show notification")
             return
         }

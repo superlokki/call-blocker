@@ -1,12 +1,27 @@
 
 package com.example.callblocker.data
 
+import android.util.Log
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+private const val TAG = "CallBlocker"
+
 enum class BlockingAction {
-    SILENT, NOTIFY, VOICEMAIL
+    SILENT, NOTIFY, VOICEMAIL;
+
+    companion object {
+        fun parseOrDefault(value: String?): BlockingAction {
+            if (value == null) return NOTIFY
+            return try {
+                valueOf(value)
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "Unknown BlockingAction '$value', defaulting to NOTIFY", e)
+                NOTIFY
+            }
+        }
+    }
 }
 
 @Entity(

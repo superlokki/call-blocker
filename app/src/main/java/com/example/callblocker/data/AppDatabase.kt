@@ -17,7 +17,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         private const val TAG = "CallBlocker"
-        private const val DB_NAME = "callblocker.db"
+        internal const val DB_NAME = "callblocker.db"
 
         @Volatile
         private var INSTANCE: AppDatabase? = null

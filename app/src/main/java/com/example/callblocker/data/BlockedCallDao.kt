@@ -16,7 +16,7 @@ interface BlockedCallDao {
     @Query("SELECT COUNT(*) FROM blocked_calls")
     fun getCount(): Flow<Int>
 
-    @Query("SELECT DISTINCT number FROM blocked_calls")
+    @Query("SELECT DISTINCT number FROM blocked_calls LIMIT 1000")
     suspend fun getAllNumbers(): List<String>
 
     @Query("DELETE FROM blocked_calls")

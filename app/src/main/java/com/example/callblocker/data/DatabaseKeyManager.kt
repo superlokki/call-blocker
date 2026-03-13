@@ -47,7 +47,7 @@ object DatabaseKeyManager {
                 Log.e(TAG, "Failed to decrypt DB passphrase — Keystore key likely invalidated. " +
                         "Clearing encrypted passphrase and database to regenerate.", e)
                 prefs.edit { clear() }
-                context.deleteDatabase("callblocker.db")
+                context.deleteDatabase(AppDatabase.DB_NAME)
             }
         }
 

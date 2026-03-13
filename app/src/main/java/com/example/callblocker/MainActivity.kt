@@ -27,10 +27,10 @@ class MainActivity : ComponentActivity() {
                     val viewModel: MainViewModel = viewModel()
                     val onboardingCompleted by viewModel.onboardingCompleted.collectAsState()
 
-                    when (onboardingCompleted) {
-                        null -> { /* Loading — show nothing while DataStore initializes */ }
-                        false -> OnboardingScreen(onGetStarted = viewModel::completeOnboarding)
-                        true -> MainScreen(viewModel = viewModel)
+                    if (onboardingCompleted) {
+                        MainScreen(viewModel = viewModel)
+                    } else {
+                        OnboardingScreen(onGetStarted = viewModel::completeOnboarding)
                     }
                 }
             }

@@ -50,7 +50,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val errorEvent = _errorEvent.asSharedFlow()
 
     val onboardingCompleted = settings.onboardingCompleted.stateIn(
-        viewModelScope, sharing, null
+        viewModelScope, sharing, false
     )
 
     val isBlockingEnabled = settings.isBlockingEnabled.stateIn(

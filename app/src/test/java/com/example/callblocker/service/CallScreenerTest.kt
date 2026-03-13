@@ -3,12 +3,10 @@ package com.example.callblocker.service
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.ScreeningSettings
-import com.example.callblocker.data.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,30 +15,28 @@ import org.junit.Test
 
 class CallScreenerTest {
 
-    private val settings: SettingsRepository = mockk()
+    private val settingsFlow = MutableStateFlow(ScreeningSettings())
     private val dao: BlockedCallDao = mockk()
     private lateinit var screener: CallScreener
 
-    /** Helper: mock screeningSettings with given overrides from defaults. */
+    /** Helper: update settings StateFlow with given overrides from defaults. */
     private fun mockSettings(
         isBlockingEnabled: Boolean = true,
         blockingMode: BlockingAction = BlockingAction.NOTIFY,
         allowVerifiedCalls: Boolean = false,
         allowIdentifiedCalls: Boolean = false
     ) {
-        every { settings.screeningSettings } returns flowOf(
-            ScreeningSettings(
-                isBlockingEnabled = isBlockingEnabled,
-                blockingMode = blockingMode,
-                allowVerifiedCalls = allowVerifiedCalls,
-                allowIdentifiedCalls = allowIdentifiedCalls
-            )
+        settingsFlow.value = ScreeningSettings(
+            isBlockingEnabled = isBlockingEnabled,
+            blockingMode = blockingMode,
+            allowVerifiedCalls = allowVerifiedCalls,
+            allowIdentifiedCalls = allowIdentifiedCalls
         )
     }
 
     @Before
     fun setUp() {
-        screener = CallScreener(settings, dao)
+        screener = CallScreener(settingsFlow, dao)
     }
 
     // --- Core decision logic ---

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -49,7 +50,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     val blockingMode: Flow<BlockingAction> = preferencesFlow { prefs ->
-        parseBlockingMode(prefs[Keys.BLOCKING_MODE])
+        BlockingAction.parseOrDefault(prefs[Keys.BLOCKING_MODE])
     }
 
     val allowVerifiedCalls: Flow<Boolean> = preferencesFlow { prefs ->
@@ -60,13 +61,10 @@ class SettingsRepository(private val context: Context) {
         prefs[Keys.ALLOW_IDENTIFIED] ?: false
     }
 
-    val screeningSettings: Flow<ScreeningSettings> = preferencesFlow { prefs ->
-        ScreeningSettings(
-            isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
-            blockingMode = parseBlockingMode(prefs[Keys.BLOCKING_MODE]),
-            allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false,
-            allowIdentifiedCalls = prefs[Keys.ALLOW_IDENTIFIED] ?: false
-        )
+    val screeningSettings: Flow<ScreeningSettings> = combine(
+        isBlockingEnabled, blockingMode, allowVerifiedCalls, allowIdentifiedCalls
+    ) { enabled, mode, verified, identified ->
+        ScreeningSettings(enabled, mode, verified, identified)
     }
 
     val onboardingCompleted: Flow<Boolean> = preferencesFlow { prefs ->
@@ -91,15 +89,5 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAllowIdentifiedCalls(allowed: Boolean) {
         context.dataStore.edit { it[Keys.ALLOW_IDENTIFIED] = allowed }
-    }
-
-    private fun parseBlockingMode(raw: String?): BlockingAction {
-        val value = raw ?: return BlockingAction.NOTIFY
-        return try {
-            BlockingAction.valueOf(value)
-        } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Unknown blocking mode '$value', defaulting to NOTIFY", e)
-            BlockingAction.NOTIFY
-        }
     }
 }

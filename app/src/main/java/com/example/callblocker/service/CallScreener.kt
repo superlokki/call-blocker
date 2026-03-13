@@ -3,8 +3,8 @@ package com.example.callblocker.service
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
-import com.example.callblocker.data.SettingsRepository
-import kotlinx.coroutines.flow.first
+import com.example.callblocker.data.ScreeningSettings
+import kotlinx.coroutines.flow.StateFlow
 
 enum class VerificationStatus {
     NOT_VERIFIED, PASSED, FAILED;
@@ -35,11 +35,12 @@ sealed class ScreeningDecision {
 }
 
 class CallScreener(
-    private val settings: SettingsRepository,
+    val settings: StateFlow<ScreeningSettings>,
     private val dao: BlockedCallDao
 ) {
     /**
      * Evaluates whether an incoming call should be blocked.
+     * Reads from an in-memory [StateFlow] — no I/O on the hot path.
      *
      * Evaluation priority (first match wins):
      * 1. Blocking disabled → allow
@@ -48,8 +49,8 @@ class CallScreener(
      * 4. Caller ID present (if setting enabled) → allow
      * 5. Otherwise → block with configured mode
      */
-    suspend fun evaluate(metadata: CallMetadata): ScreeningDecision {
-        val s = settings.screeningSettings.first()
+    fun evaluate(metadata: CallMetadata): ScreeningDecision {
+        val s = settings.value
 
         if (!s.isBlockingEnabled) return ScreeningDecision.Allow
         if (metadata.isContact) return ScreeningDecision.Allow

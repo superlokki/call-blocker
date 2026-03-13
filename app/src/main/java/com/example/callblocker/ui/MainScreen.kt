@@ -76,8 +76,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.callblocker.R
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -503,60 +504,22 @@ private fun TrustSignalsCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.trust_verified_label),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        stringResource(R.string.trust_verified_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                val verifiedDesc = stringResource(R.string.cd_toggle_verified)
-                Switch(
-                    checked = allowVerified,
-                    onCheckedChange = onAllowVerifiedChanged,
-                    enabled = enabled,
-                    modifier = Modifier.padding(start = 8.dp)
-                        .semantics { contentDescription = verifiedDesc }
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.trust_identified_label),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        stringResource(R.string.trust_identified_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                val identifiedDesc = stringResource(R.string.cd_toggle_identified)
-                Switch(
-                    checked = allowIdentified,
-                    onCheckedChange = onAllowIdentifiedChanged,
-                    enabled = enabled,
-                    modifier = Modifier.padding(start = 8.dp)
-                        .semantics { contentDescription = identifiedDesc }
-                )
-            }
+            LabeledSwitch(
+                label = stringResource(R.string.trust_verified_label),
+                description = stringResource(R.string.trust_verified_description),
+                checked = allowVerified,
+                onCheckedChange = onAllowVerifiedChanged,
+                enabled = enabled,
+                switchContentDescription = stringResource(R.string.cd_toggle_verified)
+            )
+            LabeledSwitch(
+                label = stringResource(R.string.trust_identified_label),
+                description = stringResource(R.string.trust_identified_description),
+                checked = allowIdentified,
+                onCheckedChange = onAllowIdentifiedChanged,
+                enabled = enabled,
+                switchContentDescription = stringResource(R.string.cd_toggle_identified)
+            )
         }
     }
 }
@@ -592,8 +555,41 @@ private fun EmptyStateCard() {
 }
 
 @Composable
+private fun LabeledSwitch(
+    label: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean,
+    switchContentDescription: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            modifier = Modifier.padding(start = 8.dp)
+                .semantics { contentDescription = switchContentDescription }
+        )
+    }
+}
+
+@Composable
 private fun BlockedCallItem(call: BlockedCall) {
-    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE) }
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = {
@@ -601,7 +597,11 @@ private fun BlockedCallItem(call: BlockedCall) {
             },
             supportingContent = {
                 Column {
-                    Text(dateFormat.format(Date(call.timestamp)))
+                    Text(
+                        Instant.ofEpochMilli(call.timestamp)
+                            .atZone(ZoneId.systemDefault())
+                            .format(blockedCallDateFormatter)
+                    )
                     Text(
                         stringResource(when (call.action) {
                             BlockingAction.SILENT -> R.string.action_silent
@@ -623,6 +623,9 @@ private fun BlockedCallItem(call: BlockedCall) {
         )
     }
 }
+
+private val blockedCallDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
 
 private fun hasContactsPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED

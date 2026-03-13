@@ -21,22 +21,21 @@ object CallLogHelper {
             return 0
         }
 
-        var totalDeleted = 0
-        for (number in numbers) {
-            try {
-                val deleted = context.contentResolver.delete(
-                    CallLog.Calls.CONTENT_URI,
-                    "${CallLog.Calls.NUMBER} = ?",
-                    arrayOf(number)
-                )
-                totalDeleted += deleted
-            } catch (e: SecurityException) {
-                Log.e(TAG, "SecurityException deleting call log entry", e)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to delete call log entry", e)
-            }
+        return try {
+            val placeholders = numbers.joinToString(",") { "?" }
+            val deleted = context.contentResolver.delete(
+                CallLog.Calls.CONTENT_URI,
+                "${CallLog.Calls.NUMBER} IN ($placeholders)",
+                numbers.toTypedArray()
+            )
+            Log.d(TAG, "Deleted $deleted entries from system call log")
+            deleted
+        } catch (e: SecurityException) {
+            Log.e(TAG, "SecurityException deleting call log entries", e)
+            0
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to delete call log entries", e)
+            0
         }
-        Log.d(TAG, "Deleted $totalDeleted entries from system call log")
-        return totalDeleted
     }
 }

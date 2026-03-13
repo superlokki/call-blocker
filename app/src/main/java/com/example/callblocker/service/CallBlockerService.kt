@@ -15,6 +15,7 @@ import com.example.callblocker.BuildConfig
 import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -22,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicInteger
@@ -51,8 +54,10 @@ class CallBlockerService : CallScreeningService() {
         Log.d(TAG, "CallBlockerService created")
         try {
             val settings = SettingsRepository(applicationContext)
+            val cachedSettings = settings.screeningSettings
+                .stateIn(scope, SharingStarted.Eagerly, ScreeningSettings())
             val dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
-            screener = CallScreener(settings, dao)
+            screener = CallScreener(cachedSettings, dao)
             createNotificationChannel()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to initialize CallBlockerService — calls will be allowed through", e)
@@ -118,6 +123,12 @@ class CallBlockerService : CallScreeningService() {
 
     private suspend fun processCall(callDetails: Call.Details): CallResponse {
         if (BuildConfig.DEBUG) dumpCallDetails(callDetails)
+
+        // Fast path: skip contacts query when blocking is disabled
+        if (!screener.settings.value.isBlockingEnabled) {
+            Log.d(TAG, "Blocking disabled, allowing call without contacts query")
+            return CallResponseSpec.allow().toCallResponse()
+        }
 
         val number = callDetails.handle?.schemeSpecificPart
         val metadata = CallMetadata(

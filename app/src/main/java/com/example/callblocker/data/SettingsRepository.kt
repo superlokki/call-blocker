@@ -11,7 +11,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -37,37 +36,32 @@ class SettingsRepository(private val context: Context) {
         val ALLOW_IDENTIFIED = booleanPreferencesKey("allow_identified_calls")
     }
 
-    private fun <T> preferencesFlow(transform: (Preferences) -> T): Flow<T> =
+    /**
+     * Creates a Flow that reads from DataStore and maps to [T].
+     * On DataStore errors, emits [errorDefault] instead of crashing — this is the
+     * fail-safe path where [errorDefault] should be the safest value for the setting.
+     */
+    private fun <T> preferencesFlow(errorDefault: T, transform: (Preferences) -> T): Flow<T> =
         context.dataStore.data
+            .map(transform)
             .catch { e ->
                 Log.e(TAG, "Failed to read DataStore", e)
-                emit(emptyPreferences())
+                emit(errorDefault)
             }
-            .map(transform)
 
-    val isBlockingEnabled: Flow<Boolean> = preferencesFlow { prefs ->
-        prefs[Keys.BLOCKING_ENABLED] ?: true
-    }
+    // Single-pass mapping: one DataStore read → one ScreeningSettings emission.
+    // Fail-open error default: blocking disabled so calls are never blocked on DataStore failure.
+    val screeningSettings: Flow<ScreeningSettings> =
+        preferencesFlow(ScreeningSettings(isBlockingEnabled = false)) { prefs ->
+            ScreeningSettings(
+                isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
+                blockingMode = BlockingAction.parseOrDefault(prefs[Keys.BLOCKING_MODE]),
+                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false,
+                allowIdentifiedCalls = prefs[Keys.ALLOW_IDENTIFIED] ?: false
+            )
+        }
 
-    val blockingMode: Flow<BlockingAction> = preferencesFlow { prefs ->
-        BlockingAction.parseOrDefault(prefs[Keys.BLOCKING_MODE])
-    }
-
-    val allowVerifiedCalls: Flow<Boolean> = preferencesFlow { prefs ->
-        prefs[Keys.ALLOW_VERIFIED] ?: false
-    }
-
-    val allowIdentifiedCalls: Flow<Boolean> = preferencesFlow { prefs ->
-        prefs[Keys.ALLOW_IDENTIFIED] ?: false
-    }
-
-    val screeningSettings: Flow<ScreeningSettings> = combine(
-        isBlockingEnabled, blockingMode, allowVerifiedCalls, allowIdentifiedCalls
-    ) { enabled, mode, verified, identified ->
-        ScreeningSettings(enabled, mode, verified, identified)
-    }
-
-    val onboardingCompleted: Flow<Boolean> = preferencesFlow { prefs ->
+    val onboardingCompleted: Flow<Boolean> = preferencesFlow(false) { prefs ->
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 

@@ -17,9 +17,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.days
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -29,7 +31,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val RETENTION_DAYS = 90L
     }
 
-    private val app = application
+    private val app: Application get() = getApplication()
     private val settings = SettingsRepository(application)
     private val dao = AppDatabase.getInstance(application).blockedCallDao()
     private val sharing = SharingStarted.WhileSubscribed(5000)
@@ -38,7 +40,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             try {
-                val cutoff = System.currentTimeMillis() - RETENTION_DAYS * 24 * 60 * 60 * 1000
+                val cutoff = System.currentTimeMillis() - RETENTION_DAYS.days.inWholeMilliseconds
                 dao.deleteOlderThan(cutoff)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to cleanup old entries", e)
@@ -53,25 +55,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope, sharing, false
     )
 
-    val isBlockingEnabled = settings.isBlockingEnabled.stateIn(
-        viewModelScope, sharing, defaults.isBlockingEnabled
+    private val screeningSettings = settings.screeningSettings.stateIn(
+        viewModelScope, sharing, defaults
     )
 
-    val blockingMode = settings.blockingMode.stateIn(
-        viewModelScope, sharing, defaults.blockingMode
-    )
+    val isBlockingEnabled = screeningSettings.map { it.isBlockingEnabled }
+        .stateIn(viewModelScope, sharing, defaults.isBlockingEnabled)
 
-    val allowVerifiedCalls = settings.allowVerifiedCalls.stateIn(
-        viewModelScope, sharing, defaults.allowVerifiedCalls
-    )
+    val blockingMode = screeningSettings.map { it.blockingMode }
+        .stateIn(viewModelScope, sharing, defaults.blockingMode)
 
-    val allowIdentifiedCalls = settings.allowIdentifiedCalls.stateIn(
-        viewModelScope, sharing, defaults.allowIdentifiedCalls
-    )
+    val allowVerifiedCalls = screeningSettings.map { it.allowVerifiedCalls }
+        .stateIn(viewModelScope, sharing, defaults.allowVerifiedCalls)
+
+    val allowIdentifiedCalls = screeningSettings.map { it.allowIdentifiedCalls }
+        .stateIn(viewModelScope, sharing, defaults.allowIdentifiedCalls)
 
     val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll()
         .catch { e ->
             Log.e(TAG, "Failed to observe blocked calls", e)
+            _errorEvent.emit(app.getString(R.string.error_database))
             emit(emptyList())
         }
         .stateIn(viewModelScope, sharing, emptyList())
@@ -79,6 +82,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val blockedCount = dao.getCount()
         .catch { e ->
             Log.e(TAG, "Failed to observe blocked count", e)
+            _errorEvent.emit(app.getString(R.string.error_database))
             emit(0)
         }
         .stateIn(viewModelScope, sharing, 0)
@@ -106,6 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearHistory() {
         viewModelScope.launch {
             try {
+                // Fetch numbers while they still exist in DB, then delete
                 val numbers = dao.getAllNumbers()
                 dao.deleteAll()
                 // Best-effort cleanup of system call log (irreversible, so done after DB clear)

@@ -11,6 +11,15 @@ object CallLogHelper {
 
     private const val TAG = "CallBlocker"
 
+    /**
+     * Deletes system call log entries matching the given [numbers].
+     *
+     * Uses exact string matching against `CallLog.Calls.NUMBER`. Numbers stored
+     * in E.164 format (e.g. "+33612345678") may not match entries stored in local
+     * format (e.g. "0612345678") by the system — this is a best-effort cleanup.
+     *
+     * @return the number of entries deleted, or 0 on error/missing permission.
+     */
     fun deleteNumbers(context: Context, numbers: List<String>): Int {
         if (numbers.isEmpty()) return 0
 

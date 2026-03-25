@@ -4,7 +4,7 @@
     <!-- Status card -->
     <string name="blocking_active" translatable="false">Blocage actif</string>
     <string name="blocking_inactive" translatable="false">Blocage inactif</string>
-    <plurals name="blocked_count">
+    <plurals name="blocked_count" translatable="false">
         <item quantity="zero">Aucun appel bloqué</item>
         <item quantity="one">%d appel bloqué</item>
         <item quantity="other">%d appels bloqués</item>
@@ -65,6 +65,7 @@
     <string name="error_save" translatable="false">Erreur lors de la sauvegarde</string>
     <string name="error_clear" translatable="false">Erreur lors de la suppression</string>
     <string name="error_role_unavailable" translatable="false">Le filtrage d\'appels n\'est pas disponible sur cet appareil</string>
+    <string name="error_database" translatable="false">Erreur de lecture de la base de données</string>
 
     <!-- Privacy Policy -->
     <string name="privacy_policy" translatable="false">Politique de confidentialité</string>
@@ -77,5 +78,9 @@
     <string name="notification_text_public" translatable="false">Un appel inconnu a été bloqué</string>
     <string name="unknown_number" translatable="false">Numéro inconnu</string>
     <string name="unknown_number_short" translatable="false">Inconnu</string>
+
+    <!-- Service status -->
+    <string name="notification_init_failure_title" translatable="false">Service de blocage inactif</string>
+    <string name="notification_init_failure_text" translatable="false">Le blocage d\'appels n\'a pas pu démarrer. Les appels ne sont pas filtrés.</string>
 
 </resources>

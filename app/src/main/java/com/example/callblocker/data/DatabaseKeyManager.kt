@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -20,7 +21,7 @@ import javax.crypto.spec.GCMParameterSpec
  * stored in the Android Keystore, and persisted (encrypted) in SharedPreferences.
  * On subsequent launches the encrypted passphrase is decrypted via the Keystore key.
  *
- * If the Keystore key is invalidated (e.g. device factory reset, secure lock screen change),
+ * If the Keystore key is invalidated (e.g. device factory reset, app data cleared),
  * decryption fails. In that case the corrupted prefs and database are deleted and a fresh
  * passphrase is generated — call history is lost but the app remains functional.
  */
@@ -44,19 +45,28 @@ object DatabaseKeyManager {
                     Base64.decode(ivBase64, Base64.NO_WRAP)
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to decrypt DB passphrase — Keystore key likely invalidated. " +
-                        "Clearing encrypted passphrase and database to regenerate.", e)
-                prefs.edit { clear() }
-                context.deleteDatabase(AppDatabase.DB_NAME)
+                when (e) {
+                    is GeneralSecurityException, is IllegalArgumentException -> {
+                        Log.e(TAG, "Cannot recover DB passphrase (${e.javaClass.simpleName}). " +
+                                "Clearing and regenerating.", e)
+                        prefs.edit { clear() }
+                        context.deleteDatabase(AppDatabase.DB_NAME)
+                    }
+                    else -> throw e
+                }
             }
         }
 
         val passphrase = generateRandomPassphrase()
-        val (encrypted, iv) = encrypt(passphrase)
-
-        prefs.edit {
-            putString(PREFS_KEY_ENCRYPTED, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            putString(PREFS_KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+        try {
+            val (encrypted, iv) = encrypt(passphrase)
+            prefs.edit {
+                putString(PREFS_KEY_ENCRYPTED, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                putString(PREFS_KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+            }
+        } catch (e: GeneralSecurityException) {
+            Log.e(TAG, "CRITICAL: Failed to encrypt DB passphrase — Keystore unavailable. " +
+                    "Using ephemeral passphrase; data WILL BE LOST on next restart.", e)
         }
 
         return passphrase

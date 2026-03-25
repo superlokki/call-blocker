@@ -309,7 +309,7 @@ class CallScreenerTest {
     fun `logBlockedCall inserts with correct number and action`() = runTest {
         coEvery { dao.insert(any()) } returns Unit
 
-        screener.logBlockedCall("+33612345678", BlockingAction.SILENT)
+        screener.logBlockedCall("+33612345678", ScreeningDecision.Block(BlockingAction.SILENT))
 
         coVerify {
             dao.insert(match {
@@ -323,7 +323,7 @@ class CallScreenerTest {
         coEvery { dao.insert(any()) } returns Unit
         val before = System.currentTimeMillis()
 
-        screener.logBlockedCall("+33600000000", BlockingAction.NOTIFY)
+        screener.logBlockedCall("+33600000000", ScreeningDecision.Block(BlockingAction.NOTIFY))
 
         val after = System.currentTimeMillis()
         coVerify {
@@ -336,7 +336,7 @@ class CallScreenerTest {
         coEvery { dao.insert(any()) } throws RuntimeException("DB full")
 
         try {
-            screener.logBlockedCall("+33600000000", BlockingAction.VOICEMAIL)
+            screener.logBlockedCall("+33600000000", ScreeningDecision.Block(BlockingAction.VOICEMAIL))
             assertTrue("Should have thrown", false)
         } catch (e: RuntimeException) {
             assertEquals("DB full", e.message)

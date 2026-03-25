@@ -95,4 +95,58 @@ class BlockedCallTest {
         assertEquals(BlockingAction.NOTIFY, entries[1])
         assertEquals(BlockingAction.VOICEMAIL, entries[2])
     }
+
+    // --- init validation ---
+
+    @Test
+    fun `blank number throws IllegalArgumentException`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            BlockedCall(number = "", timestamp = 1000L, action = BlockingAction.NOTIFY)
+        }
+    }
+
+    @Test
+    fun `whitespace-only number throws IllegalArgumentException`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            BlockedCall(number = "   ", timestamp = 1000L, action = BlockingAction.NOTIFY)
+        }
+    }
+
+    @Test
+    fun `zero timestamp throws IllegalArgumentException`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            BlockedCall(number = "+33612345678", timestamp = 0, action = BlockingAction.NOTIFY)
+        }
+    }
+
+    @Test
+    fun `negative timestamp throws IllegalArgumentException`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            BlockedCall(number = "+33612345678", timestamp = -1, action = BlockingAction.NOTIFY)
+        }
+    }
+
+    // --- BlockingAction.parseOrDefault ---
+
+    @Test
+    fun `parseOrDefault null returns NOTIFY`() {
+        assertEquals(BlockingAction.NOTIFY, BlockingAction.parseOrDefault(null))
+    }
+
+    @Test
+    fun `parseOrDefault valid name returns correct value`() {
+        BlockingAction.entries.forEach { action ->
+            assertEquals(action, BlockingAction.parseOrDefault(action.name))
+        }
+    }
+
+    @Test
+    fun `parseOrDefault unknown string returns NOTIFY`() {
+        assertEquals(BlockingAction.NOTIFY, BlockingAction.parseOrDefault("UNKNOWN"))
+    }
+
+    @Test
+    fun `parseOrDefault empty string returns NOTIFY`() {
+        assertEquals(BlockingAction.NOTIFY, BlockingAction.parseOrDefault(""))
+    }
 }

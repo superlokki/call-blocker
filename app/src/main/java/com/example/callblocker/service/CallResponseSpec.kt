@@ -7,7 +7,9 @@ import com.example.callblocker.data.BlockingAction
  *
  * Flag semantics (Android CallScreeningService API):
  * - `disallowCall`: prevents the call from ringing on the device
- * - `rejectCall`: true = route to voicemail, false = disconnect immediately
+ * - `rejectCall`: true = actively reject/disconnect the call;
+ *   false with disallowCall=true = silently decline (typically routes to voicemail).
+ *   Note: actual voicemail routing behavior varies by OEM and carrier.
  * - `skipCallLog`: omit the call from the system call log
  * - `skipNotification`: suppress the system "missed call" notification
  * - `silenceCall`: mute the ringtone (belt-and-suspenders with disallowCall)
@@ -24,7 +26,7 @@ data class CallResponseSpec private constructor(
     val silenceCall: Boolean
 ) {
     companion object {
-        fun allow() = CallResponseSpec(
+        private val ALLOW = CallResponseSpec(
             disallowCall = false,
             rejectCall = false,
             skipCallLog = false,
@@ -32,10 +34,17 @@ data class CallResponseSpec private constructor(
             silenceCall = false
         )
 
+        fun allow() = ALLOW
+
         fun reject(mode: BlockingAction) = CallResponseSpec(
             disallowCall = true,
-            rejectCall = mode == BlockingAction.VOICEMAIL,
+            // rejectCall=false with disallowCall=true routes to voicemail;
+            // rejectCall=true actively disconnects the call.
+            rejectCall = mode != BlockingAction.VOICEMAIL,
             skipCallLog = true,
+            // Only SILENT suppresses the system "missed call" notification.
+            // NOTIFY keeps it (user also gets our custom notification).
+            // VOICEMAIL keeps it (voicemail routing implies a missed call).
             skipNotification = mode == BlockingAction.SILENT,
             silenceCall = true
         )

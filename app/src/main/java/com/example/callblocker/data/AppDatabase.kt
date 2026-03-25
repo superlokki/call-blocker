@@ -2,6 +2,7 @@ package com.example.callblocker.data
 
 import android.content.Context
 import android.util.Log
+import java.io.IOException
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -54,6 +55,8 @@ abstract class AppDatabase : RoomDatabase() {
             )
                 .openHelperFactory(factory)
                 .addMigrations(MIGRATION_1_2)
+                // Blocked call history is non-critical data — if a future migration path
+                // is missing, rebuilding the DB is acceptable over crashing.
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
         }
@@ -76,7 +79,7 @@ abstract class AppDatabase : RoomDatabase() {
                     val read = stream.read(bytes)
                     if (read == 16) String(bytes, Charsets.US_ASCII) else null
                 }
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 Log.e(TAG, "Failed to read database header for encryption detection — " +
                         "deleting database as precaution", e)
                 context.deleteDatabase(DB_NAME)

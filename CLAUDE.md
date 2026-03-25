@@ -23,30 +23,38 @@ Android call blocker app (Kotlin) for Google Pixel 9. Blocks incoming calls from
 
 # Lint
 ./gradlew lint
+
+# Release build (requires keystore.properties)
+./gradlew assembleRelease
 ```
 
 ## Architecture
 
 MVVM with three layers under `app/src/main/java/com/example/callblocker/`:
 
-- **`data/`** — Room database (`AppDatabase`, `BlockedCallDao`, `BlockedCall` entity) + DataStore preferences (`SettingsRepository`)
-- **`service/`** — `CallBlockerService` (extends `CallScreeningService`) + `CallScreener` (pure business logic, testable) + `ContactsHelper` (contacts lookup via `ContentResolver`)
-- **`ui/`** — Jetpack Compose UI (`MainScreen`), `MainViewModel` with `StateFlow`, Material 3 theme
+- **`data/`** — Room database (`AppDatabase`, `BlockedCallDao`, `BlockedCall` entity, `Converters`) + DataStore preferences (`SettingsRepository`) + `DatabaseKeyManager` (SQLCipher key generation/storage via Android Keystore)
+- **`service/`** — `CallBlockerService` (extends `CallScreeningService`) + `CallScreener` (pure logic, testable) + `CallResponseSpec` (response value object) + `ContactsHelper` (contacts lookup) + `CallLogHelper` (system call log cleanup)
+- **`ui/`** — Jetpack Compose UI (`MainScreen`, `OnboardingScreen`, `PrivacyPolicyDialog`), `MainViewModel` with `StateFlow`, Material 3 theme
 
 ### Call Processing Flow
 
-`CallBlockerService.onScreenCall()` launches a coroutine in its scope with a 4.5s timeout:
-1. Check if blocking is enabled (DataStore)
-2. Extract phone number from `Call.Details.handle`
-3. Query contacts via `ContactsHelper.isContact()`
-4. Delegate decision to `CallScreener.evaluate()` (pure logic, no framework deps)
-5. Contact → allow call; Non-contact → log to Room DB, optionally notify, reject call
+`CallBlockerService.onScreenCall()` filters outgoing calls, then launches a coroutine with a 4.5s timeout:
+1. Reject non-incoming calls immediately (outgoing/unknown direction)
+2. Check if blocking is enabled (DataStore)
+3. Extract phone number from `Call.Details.handle`
+4. Query contacts via `ContactsHelper.isContact()`
+5. Delegate decision to `CallScreener.evaluate()` (pure logic):
+   - Contact → allow
+   - STIR/SHAKEN verified (if setting enabled) → allow
+   - Caller ID present (if setting enabled) → allow
+   - Otherwise → block with configured mode
+6. Non-contact blocked → log to Room DB, optionally notify, reject call
 
 **Safety principle:** Any failure (permission denied, query error, timeout) defaults to **allowing** the call.
 
 ### Blocking Modes
 
-`BlockingAction` enum: `SILENT` (reject quietly), `NOTIFY` (reject + notification), `VOICEMAIL` (reject + send to voicemail).
+`BlockingAction` enum: `SILENT` (reject + suppress system notification), `NOTIFY` (reject + app notification), `VOICEMAIL` (silently decline — routes to voicemail on most devices, but behavior varies by OEM/carrier).
 
 ## Key Technical Details
 
@@ -57,6 +65,7 @@ MVVM with three layers under `app/src/main/java/com/example/callblocker/`:
 - **Strings:** All in `res/values/strings.xml`, marked `translatable="false"` (French only)
 - **Release build:** R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`). Debug logs (Log.d/Log.v) stripped via ProGuard rules. Log.w/e/i are preserved for operational diagnostics
 - **Notifications:** Lock screen visibility set to PRIVATE (phone numbers hidden)
+- **Database encryption:** Room DB encrypted via SQLCipher. `DatabaseKeyManager` generates/stores the key in Android Keystore — the key never leaves hardware-backed storage
 
 ## Conventions
 

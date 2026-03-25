@@ -35,12 +35,15 @@ sealed class ScreeningDecision {
 }
 
 class CallScreener(
-    val settings: StateFlow<ScreeningSettings>,
+    private val settings: StateFlow<ScreeningSettings>,
     private val dao: BlockedCallDao
 ) {
+    /** Whether call blocking is currently enabled. Reads from in-memory [StateFlow]. */
+    val isBlockingEnabled: Boolean get() = settings.value.isBlockingEnabled
+
     /**
      * Evaluates whether an incoming call should be blocked.
-     * Reads from an in-memory [StateFlow] — no I/O on the hot path.
+     * This method itself performs no I/O — it reads from an in-memory [StateFlow].
      *
      * Evaluation priority (first match wins):
      * 1. Blocking disabled → allow
@@ -66,12 +69,13 @@ class CallScreener(
         return ScreeningDecision.Block(action = s.blockingMode)
     }
 
-    suspend fun logBlockedCall(number: String, action: BlockingAction) {
+    /** Persists a blocked call record to the Room database. */
+    suspend fun logBlockedCall(number: String, decision: ScreeningDecision.Block) {
         dao.insert(
             BlockedCall(
                 number = number,
                 timestamp = System.currentTimeMillis(),
-                action = action
+                action = decision.action
             )
         )
     }

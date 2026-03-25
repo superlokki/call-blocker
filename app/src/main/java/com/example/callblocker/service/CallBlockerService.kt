@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.telecom.Call
 import android.telecom.CallScreeningService
+import android.os.RemoteException
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -27,7 +28,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.atomic.AtomicInteger
 
 class CallBlockerService : CallScreeningService() {
 
@@ -38,29 +38,32 @@ class CallBlockerService : CallScreeningService() {
         // We use 4.5s to leave margin. Any failure defaults to allowing the call —
         // blocking a legitimate call is worse than missing a spam call.
         private const val PROCESS_TIMEOUT_MS = 4500L
-        private val notificationId = AtomicInteger(0)
+        // Fixed ID so init failure notifications replace each other on service recreation
+        private const val INIT_FAILURE_NOTIFICATION_ID = Int.MAX_VALUE
     }
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
-        Log.e(TAG, "Unhandled exception in CallBlockerService", throwable)
+        Log.e(TAG, "Unhandled exception escaped all inner catch blocks in CallBlockerService", throwable)
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
-    private lateinit var screener: CallScreener
+    private var screener: CallScreener? = null
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
+    private val allowResponse by lazy { CallResponseSpec.allow().toCallResponse() }
 
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "CallBlockerService created")
+        createNotificationChannel()
         try {
             val settings = SettingsRepository(applicationContext)
             val cachedSettings = settings.screeningSettings
                 .stateIn(scope, SharingStarted.Eagerly, ScreeningSettings())
             val dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
             screener = CallScreener(cachedSettings, dao)
-            createNotificationChannel()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to initialize CallBlockerService — calls will be allowed through", e)
+            showInitFailureNotification()
         }
     }
 
@@ -71,28 +74,39 @@ class CallBlockerService : CallScreeningService() {
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
+        // Only screen incoming calls — outgoing calls must always pass through
+        if (callDetails.callDirection != Call.Details.DIRECTION_INCOMING) {
+            Log.d(TAG, "onScreenCall - outgoing/unknown direction, allowing")
+            respondToCall(callDetails, allowResponse)
+            return
+        }
         Log.d(TAG, "onScreenCall - incoming call")
 
         // If initialization failed, allow the call through (fail-open)
-        if (!::screener.isInitialized) {
+        val screener = this.screener
+        if (screener == null) {
             Log.e(TAG, "Screener not initialized, allowing call through")
-            respondToCall(callDetails, CallResponseSpec.allow().toCallResponse())
+            respondToCall(callDetails, allowResponse)
             return
         }
 
         scope.launch {
             val response = try {
                 withTimeoutOrNull(PROCESS_TIMEOUT_MS) {
-                    processCall(callDetails)
+                    processCall(callDetails, screener)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to process call: ${e.message}", e)
                 null
-            } ?: CallResponseSpec.allow().toCallResponse()
+            } ?: allowResponse
 
-            respondToCall(callDetails, response)
+            try {
+                respondToCall(callDetails, response)
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to send call response (binder dead)", e)
+            }
         }
     }
 
@@ -121,13 +135,13 @@ class CallBlockerService : CallScreeningService() {
         }
     }
 
-    private suspend fun processCall(callDetails: Call.Details): CallResponse {
+    private suspend fun processCall(callDetails: Call.Details, screener: CallScreener): CallResponse {
         if (BuildConfig.DEBUG) dumpCallDetails(callDetails)
 
         // Fast path: skip contacts query when blocking is disabled
-        if (!screener.settings.value.isBlockingEnabled) {
+        if (!screener.isBlockingEnabled) {
             Log.d(TAG, "Blocking disabled, allowing call without contacts query")
-            return CallResponseSpec.allow().toCallResponse()
+            return allowResponse
         }
 
         val number = callDetails.handle?.schemeSpecificPart
@@ -136,14 +150,14 @@ class CallBlockerService : CallScreeningService() {
             verificationStatus = VerificationStatus.fromConnectionStatus(
                 callDetails.callerNumberVerificationStatus
             ),
-            callerDisplayName = callDetails.callerDisplayName
+            callerDisplayName = callDetails.callerDisplayName?.takeIf { it.isNotBlank() }
         )
         Log.d(TAG, "Evaluation — isContact: ${metadata.isContact}, verification: ${metadata.verificationStatus}, hasDisplayName: ${!metadata.callerDisplayName.isNullOrBlank()}")
 
         return when (val decision = screener.evaluate(metadata)) {
             is ScreeningDecision.Allow -> {
                 Log.d(TAG, "Screening result — allow")
-                CallResponseSpec.allow().toCallResponse()
+                allowResponse
             }
             is ScreeningDecision.Block -> {
                 Log.d(TAG, "Screening result — block with action: ${decision.action}")
@@ -151,7 +165,7 @@ class CallBlockerService : CallScreeningService() {
                 try {
                     screener.logBlockedCall(
                         number ?: getString(R.string.unknown_number_short),
-                        decision.action
+                        decision
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to log blocked call: ${e.message}", e)
@@ -192,17 +206,21 @@ class CallBlockerService : CallScreeningService() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun showNotification(number: String) {
+    private fun notificationManagerIfPermitted(): NotificationManager? {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) {
             Log.w(TAG, "POST_NOTIFICATIONS not granted, skipping notification")
-            return
+            return null
         }
-        val manager = notificationManager ?: run {
-            Log.e(TAG, "NotificationManager unavailable, cannot show notification")
-            return
+        return notificationManager ?: run {
+            Log.e(TAG, "NotificationManager unavailable")
+            null
         }
+    }
+
+    private fun showNotification(number: String) {
+        val manager = notificationManagerIfPermitted() ?: return
         val publicNotification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.notification_title))
@@ -216,6 +234,23 @@ class CallBlockerService : CallScreeningService() {
             .setPublicVersion(publicNotification)
             .setAutoCancel(true)
             .build()
-        manager.notify(notificationId.incrementAndGet(), notification)
+        // Unique per notification, avoids collision across service restarts (unlike AtomicInteger)
+        val id = System.nanoTime().toInt().let { if (it == 0) 1 else it }
+        manager.notify(id, notification)
+    }
+
+    private fun showInitFailureNotification() {
+        try {
+            val manager = notificationManagerIfPermitted() ?: return
+            val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(getString(R.string.notification_init_failure_title))
+                .setContentText(getString(R.string.notification_init_failure_text))
+                .setAutoCancel(true)
+                .build()
+            manager.notify(INIT_FAILURE_NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to show init failure notification", e)
+        }
     }
 }

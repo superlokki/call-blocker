@@ -6,4 +6,6 @@
 
 # Keep enum names used by Room TypeConverters (stored as strings in DB)
 -keepnames enum com.example.callblocker.data.BlockingAction
+
+# Keep enum names for diagnostic logging (not DB-persisted)
 -keepnames enum com.example.callblocker.service.VerificationStatus

@@ -6,6 +6,7 @@ import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import com.example.callblocker.service.CallLogHelper
 import io.mockk.coEvery
@@ -50,11 +51,8 @@ class MainViewModelTest {
         every { CallLogHelper.deleteNumbers(any(), any()) } returns 0
 
         mockkConstructor(SettingsRepository::class)
-        every { anyConstructed<SettingsRepository>().isBlockingEnabled } returns flowOf(true)
-        every { anyConstructed<SettingsRepository>().blockingMode } returns flowOf(BlockingAction.NOTIFY)
+        every { anyConstructed<SettingsRepository>().screeningSettings } returns flowOf(ScreeningSettings())
         every { anyConstructed<SettingsRepository>().onboardingCompleted } returns flowOf(false)
-        every { anyConstructed<SettingsRepository>().allowVerifiedCalls } returns flowOf(false)
-        every { anyConstructed<SettingsRepository>().allowIdentifiedCalls } returns flowOf(false)
 
         every { dao.getAll() } returns flowOf(emptyList())
         every { dao.getCount() } returns flowOf(0)
@@ -179,7 +177,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `clearHistory calls getAllNumbers then deleteAll then deleteNumbers`() = runTest {
+    fun `clearHistory calls getAllNumbers then deleteAll then deleteNumbers in order`() = runTest {
         val numbers = listOf("+33600000001", "+33600000002")
         coEvery { dao.getAllNumbers() } returns numbers
         coEvery { dao.deleteAll() } returns Unit
@@ -190,6 +188,7 @@ class MainViewModelTest {
             dao.getAllNumbers()
             dao.deleteAll()
         }
+        io.mockk.verify { CallLogHelper.deleteNumbers(any(), numbers) }
     }
 
     // --- Error propagation ---
@@ -250,6 +249,30 @@ class MainViewModelTest {
             viewModel.clearHistory()
             assertEquals("Error", awaitItem())
         }
+    }
+
+    @Test
+    fun `clearHistory emits error when deleteAll fails`() = runTest {
+        coEvery { dao.getAllNumbers() } returns listOf("+33600000001")
+        coEvery { dao.deleteAll() } throws RuntimeException("DB error")
+
+        viewModel.errorEvent.test {
+            viewModel.clearHistory()
+            assertEquals("Error", awaitItem())
+        }
+    }
+
+    @Test
+    fun `clearHistory succeeds even when CallLogHelper throws`() = runTest {
+        val numbers = listOf("+33600000001")
+        coEvery { dao.getAllNumbers() } returns numbers
+        coEvery { dao.deleteAll() } returns Unit
+        every { CallLogHelper.deleteNumbers(any(), any()) } throws RuntimeException("call log error")
+
+        viewModel.clearHistory()
+
+        coVerify { dao.deleteAll() }
+        // No error event should be emitted — call log cleanup is non-critical
     }
 
     // --- Init cleanup ---

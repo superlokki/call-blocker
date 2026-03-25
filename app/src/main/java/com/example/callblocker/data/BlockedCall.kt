@@ -24,6 +24,9 @@ enum class BlockingAction {
     }
 }
 
+// Note: data class copy() does NOT re-execute the init block, so callers
+// could bypass validation via copy(number = ""). This is acceptable because
+// BlockedCall is only constructed in CallScreener.logBlockedCall and tests.
 @Entity(
     tableName = "blocked_calls",
     indices = [

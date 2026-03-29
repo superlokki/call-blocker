@@ -34,17 +34,15 @@ data class CallResponseSpec private constructor(
             silenceCall = false
         )
 
-        fun allow() = ALLOW
+        fun allow(): CallResponseSpec = ALLOW
 
-        fun reject(mode: BlockingAction) = CallResponseSpec(
+        fun reject(mode: BlockingAction): CallResponseSpec = CallResponseSpec(
             disallowCall = true,
-            // rejectCall=false with disallowCall=true routes to voicemail;
-            // rejectCall=true actively disconnects the call.
-            rejectCall = mode != BlockingAction.VOICEMAIL,
+            // VOICEMAIL: rejectCall=true actively disconnects → carrier routes to voicemail immediately.
+            // SILENT/NOTIFY: rejectCall=false silently declines on device → caller still hears ringing,
+            // but the phone never rings locally.
+            rejectCall = mode == BlockingAction.VOICEMAIL,
             skipCallLog = true,
-            // Only SILENT suppresses the system "missed call" notification.
-            // NOTIFY keeps it (user also gets our custom notification).
-            // VOICEMAIL keeps it (voicemail routing implies a missed call).
             skipNotification = mode == BlockingAction.SILENT,
             silenceCall = true
         )

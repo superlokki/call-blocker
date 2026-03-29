@@ -49,9 +49,9 @@ class CallResponseSpecTest {
     }
 
     @Test
-    fun `reject SILENT actively disconnects call`() {
+    fun `reject SILENT does not actively reject so caller hears ringing`() {
         val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertTrue(spec.rejectCall)
+        assertFalse(spec.rejectCall)
     }
 
     @Test
@@ -81,9 +81,9 @@ class CallResponseSpecTest {
     }
 
     @Test
-    fun `reject NOTIFY actively disconnects call`() {
+    fun `reject NOTIFY does not actively reject so caller hears ringing`() {
         val spec = CallResponseSpec.reject(BlockingAction.NOTIFY)
-        assertTrue(spec.rejectCall)
+        assertFalse(spec.rejectCall)
     }
 
     @Test
@@ -107,9 +107,9 @@ class CallResponseSpecTest {
     }
 
     @Test
-    fun `reject VOICEMAIL routes to voicemail instead of disconnecting`() {
+    fun `reject VOICEMAIL actively rejects so carrier routes to voicemail immediately`() {
         val spec = CallResponseSpec.reject(BlockingAction.VOICEMAIL)
-        assertFalse(spec.rejectCall)
+        assertTrue(spec.rejectCall)
     }
 
     @Test
@@ -145,15 +145,15 @@ class CallResponseSpecTest {
         }
     }
 
-    // --- Only VOICEMAIL does NOT actively reject (routes to voicemail instead) ---
+    // --- Only VOICEMAIL actively rejects (carrier routes to voicemail immediately) ---
 
     @Test
-    fun `only VOICEMAIL mode does not actively reject`() {
+    fun `only VOICEMAIL mode actively rejects`() {
         BlockingAction.entries.forEach { mode ->
             val spec = CallResponseSpec.reject(mode)
             assertEquals(
                 "$mode rejectCall mismatch",
-                mode != BlockingAction.VOICEMAIL,
+                mode == BlockingAction.VOICEMAIL,
                 spec.rejectCall
             )
         }

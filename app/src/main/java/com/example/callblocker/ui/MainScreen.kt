@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,12 +21,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PhoneCallback
 import androidx.compose.material.icons.outlined.CallEnd
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.automirrored.outlined.PhoneCallback
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
@@ -59,16 +58,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -76,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.callblocker.R
 import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.hasPermission
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -83,11 +82,14 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: MainViewModel = viewModel()) {
-    val enabled by viewModel.isBlockingEnabled.collectAsState()
-    val mode by viewModel.blockingMode.collectAsState()
-    val allowVerified by viewModel.allowVerifiedCalls.collectAsState()
-    val allowIdentified by viewModel.allowIdentifiedCalls.collectAsState()
+fun MainScreen(
+    viewModel: MainViewModel = viewModel()
+) {
+    val settings by viewModel.screeningSettings.collectAsState()
+    val enabled = settings.isBlockingEnabled
+    val mode = settings.blockingMode
+    val allowVerified = settings.allowVerifiedCalls
+    val allowIdentified = settings.allowIdentifiedCalls
     val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -136,7 +138,8 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
     // Re-check permissions and role when returning from Settings or other apps
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
+        val observer = LifecycleEventObserver { _,
+                                                event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 contactsGranted = hasContactsPermission(context)
                 roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
@@ -196,9 +199,10 @@ fun MainScreen(viewModel: MainViewModel = viewModel()) {
                             )
                         },
                         onOpenSettings = {
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", context.packageName, null)
-                            }
+                            val intent =
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.fromParts("package", context.packageName, null)
+                                }
                             context.startActivity(intent)
                         }
                     )
@@ -343,7 +347,9 @@ private fun PermissionCard(
 }
 
 @Composable
-private fun RoleCard(onActivate: () -> Unit) {
+private fun RoleCard(
+    onActivate: () -> Unit
+) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -379,7 +385,11 @@ private fun RoleCard(onActivate: () -> Unit) {
 }
 
 @Composable
-private fun StatusCard(enabled: Boolean, blockedCount: Int, onToggle: (Boolean) -> Unit) {
+private fun StatusCard(
+    enabled: Boolean,
+    blockedCount: Int,
+    onToggle: (Boolean) -> Unit
+) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -396,7 +406,7 @@ private fun StatusCard(enabled: Boolean, blockedCount: Int, onToggle: (Boolean) 
                     Icons.Outlined.Shield,
                     contentDescription = stringResource(R.string.cd_status_icon),
                     tint = if (enabled) MaterialTheme.colorScheme.primary
-                           else MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Column {
                     Text(
@@ -426,7 +436,11 @@ private fun ModeCard(
     onModeSelected: (BlockingAction) -> Unit,
     enabled: Boolean
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+    ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Text(
                 stringResource(R.string.blocking_mode_title),
@@ -481,12 +495,20 @@ private fun ModeCard(
 @Composable
 private fun TrustSignalsCard(
     allowVerified: Boolean,
+
     onAllowVerifiedChanged: (Boolean) -> Unit,
+
     allowIdentified: Boolean,
+
     onAllowIdentifiedChanged: (Boolean) -> Unit,
+
     enabled: Boolean
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f)
+    ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -556,11 +578,17 @@ private fun EmptyStateCard() {
 
 @Composable
 private fun LabeledSwitch(
+
     label: String,
+
     description: String,
+
     checked: Boolean,
+
     onCheckedChange: (Boolean) -> Unit,
+
     enabled: Boolean,
+
     switchContentDescription: String
 ) {
     Row(
@@ -582,14 +610,18 @@ private fun LabeledSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
-            modifier = Modifier.padding(start = 8.dp)
+            modifier = Modifier
+                .padding(start = 8.dp)
                 .semantics { contentDescription = switchContentDescription }
         )
     }
 }
 
 @Composable
-private fun BlockedCallItem(call: BlockedCall) {
+private fun BlockedCallItem(
+
+    call: BlockedCall
+) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         ListItem(
             headlineContent = {
@@ -603,11 +635,13 @@ private fun BlockedCallItem(call: BlockedCall) {
                             .format(blockedCallDateFormatter)
                     )
                     Text(
-                        stringResource(when (call.action) {
-                            BlockingAction.SILENT -> R.string.action_silent
-                            BlockingAction.NOTIFY -> R.string.action_notify
-                            BlockingAction.VOICEMAIL -> R.string.action_voicemail
-                        }),
+                        stringResource(
+                            when (call.action) {
+                                BlockingAction.SILENT -> R.string.action_silent
+                                BlockingAction.NOTIFY -> R.string.action_notify
+                                BlockingAction.VOICEMAIL -> R.string.action_voicemail
+                            }
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -627,5 +661,8 @@ private fun BlockedCallItem(call: BlockedCall) {
 private val blockedCallDateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
 
-private fun hasContactsPermission(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+private fun hasContactsPermission(
+
+    context: Context
+): Boolean =
+    context.hasPermission(android.Manifest.permission.READ_CONTACTS)

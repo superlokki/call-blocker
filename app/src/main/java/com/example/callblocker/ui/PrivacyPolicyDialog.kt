@@ -61,7 +61,4 @@ Conservation des données
 Vos droits
 • Vous pouvez supprimer l'historique des appels bloqués à tout moment via le bouton « Vider l'historique ».
 • Désinstaller l'application supprime toutes les données associées.
-
-Contact
-Pour toute question, ouvrez un ticket sur le dépôt GitHub du projet.
 """.trimIndent()

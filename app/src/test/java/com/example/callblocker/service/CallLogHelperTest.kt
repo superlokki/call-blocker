@@ -103,4 +103,63 @@ class CallLogHelperTest {
 
         assertEquals(0, result)
     }
+
+    @Test
+    fun `exact match returns 0 and missing READ_CALL_LOG skips normalized match`() {
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)
+        } returns PackageManager.PERMISSION_GRANTED
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG)
+        } returns PackageManager.PERMISSION_DENIED
+        every { contentResolver.delete(any(), any(), any()) } returns 0
+
+        val result = CallLogHelper.deleteNumbers(context, listOf("+33612345678"))
+
+        assertEquals(0, result)
+        verify(exactly = 0) { contentResolver.query(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `exact match returns 0 then normalized match finds and deletes entries`() {
+        every {
+            ContextCompat.checkSelfPermission(context, any())
+        } returns PackageManager.PERMISSION_GRANTED
+
+        // Exact match on number column returns 0, delete by _id returns 2
+        every {
+            contentResolver.delete(any(), match { "number" in it.lowercase() }, any())
+        } returns 0
+        every {
+            contentResolver.delete(any(), match { "_id" in it.lowercase() }, any())
+        } returns 2
+
+        val cursor = mockk<android.database.Cursor>(relaxed = true)
+        every { cursor.moveToNext() } returnsMany listOf(true, true, false)
+        every { cursor.getString(0) } returnsMany listOf("101", "102")
+        every { contentResolver.query(any(), any(), any(), any(), any()) } returns cursor
+
+        val result = CallLogHelper.deleteNumbers(context, listOf("+33612345678"))
+
+        assertEquals(2, result)
+        verify { contentResolver.query(any(), any(), any(), any(), any()) }
+        verify { contentResolver.delete(any(), match { "_id" in it.lowercase() }, any()) }
+    }
+
+    @Test
+    fun `normalized match finds no entries returns 0`() {
+        every {
+            ContextCompat.checkSelfPermission(context, any())
+        } returns PackageManager.PERMISSION_GRANTED
+        every { contentResolver.delete(any(), any(), any()) } returns 0
+
+        val cursor = mockk<android.database.Cursor>(relaxed = true)
+        every { cursor.moveToNext() } returns false
+        every { contentResolver.query(any(), any(), any(), any(), any()) } returns cursor
+
+        val result = CallLogHelper.deleteNumbers(context, listOf("+33612345678"))
+
+        assertEquals(0, result)
+        verify(exactly = 1) { contentResolver.delete(any(), any(), any()) }
+    }
 }

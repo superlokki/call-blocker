@@ -30,7 +30,12 @@ import androidx.compose.ui.unit.dp
 import com.example.callblocker.R
 
 @Composable
-fun OnboardingScreen(onGetStarted: () -> Unit) {
+fun OnboardingScreen(
+    /**
+     *
+     */
+    onGetStarted: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -83,7 +88,10 @@ fun OnboardingScreen(onGetStarted: () -> Unit) {
 }
 
 @Composable
-private fun FeatureRow(icon: ImageVector, text: String) {
+private fun FeatureRow(
+    icon: ImageVector,
+    text: String
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

@@ -56,6 +56,10 @@ class CallLogHelperTest {
         every {
             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)
         } returns PackageManager.PERMISSION_GRANTED
+        // READ_CALL_LOG denied → normalized match skipped, only exact match runs
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG)
+        } returns PackageManager.PERMISSION_DENIED
         every { contentResolver.delete(any(), any(), any()) } returns 3
 
         val result = CallLogHelper.deleteNumbers(context, listOf("+33600000001", "+33600000002"))
@@ -71,6 +75,9 @@ class CallLogHelperTest {
         every {
             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)
         } returns PackageManager.PERMISSION_GRANTED
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG)
+        } returns PackageManager.PERMISSION_DENIED
         every { contentResolver.delete(any(), any(), any()) } returns 1
 
         CallLogHelper.deleteNumbers(context, listOf("+33612345678"))

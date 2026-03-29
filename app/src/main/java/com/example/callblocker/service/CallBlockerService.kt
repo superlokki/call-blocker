@@ -4,20 +4,19 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.RemoteException
 import android.telecom.Call
 import android.telecom.CallScreeningService
-import android.os.RemoteException
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import com.example.callblocker.BuildConfig
 import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
+import com.example.callblocker.hasPermission
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -34,16 +33,22 @@ class CallBlockerService : CallScreeningService() {
     companion object {
         private const val TAG = "CallBlocker"
         private const val CHANNEL_ID = "blocked_calls"
+
         // Android kills the screening service if it does not respond within ~5s.
         // We use 4.5s to leave margin. Any failure defaults to allowing the call —
         // blocking a legitimate call is worse than missing a spam call.
         private const val PROCESS_TIMEOUT_MS = 4500L
+
         // Fixed ID so init failure notifications replace each other on service recreation
         private const val INIT_FAILURE_NOTIFICATION_ID = Int.MAX_VALUE
     }
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
-        Log.e(TAG, "Unhandled exception escaped all inner catch blocks in CallBlockerService", throwable)
+        Log.e(
+            TAG,
+            "Unhandled exception escaped all inner catch blocks in CallBlockerService",
+            throwable
+        )
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
@@ -53,7 +58,7 @@ class CallBlockerService : CallScreeningService() {
 
     override fun onCreate() {
         super.onCreate()
-        Log.d(TAG, "CallBlockerService created")
+        if (BuildConfig.DEBUG) Log.d(TAG, "CallBlockerService created")
         createNotificationChannel()
         try {
             val settings = SettingsRepository(applicationContext)
@@ -70,17 +75,17 @@ class CallBlockerService : CallScreeningService() {
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
-        Log.d(TAG, "CallBlockerService destroyed")
+        if (BuildConfig.DEBUG) Log.d(TAG, "CallBlockerService destroyed")
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
         // Only screen incoming calls — outgoing calls must always pass through
         if (callDetails.callDirection != Call.Details.DIRECTION_INCOMING) {
-            Log.d(TAG, "onScreenCall - outgoing/unknown direction, allowing")
+            if (BuildConfig.DEBUG) Log.d(TAG, "onScreenCall - outgoing/unknown direction, allowing")
             respondToCall(callDetails, allowResponse)
             return
         }
-        Log.d(TAG, "onScreenCall - incoming call")
+        if (BuildConfig.DEBUG) Log.d(TAG, "onScreenCall - incoming call")
 
         // If initialization failed, allow the call through (fail-open)
         val screener = this.screener
@@ -111,36 +116,49 @@ class CallBlockerService : CallScreeningService() {
     }
 
     private fun dumpCallDetails(callDetails: Call.Details) {
-        Log.d(TAG, "===== Call.Details dump =====")
-        Log.d(TAG, "handle: ${callDetails.handle}")
-        Log.d(TAG, "handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
-        Log.d(TAG, "callerDisplayName: '${callDetails.callerDisplayName}'")
-        Log.d(TAG, "callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}")
-        Log.d(TAG, "callDirection: ${callDetails.callDirection}")
-        Log.d(TAG, "accountHandle: ${callDetails.accountHandle}")
-        Log.d(TAG, "callProperties: ${callDetails.callProperties}")
-        Log.d(TAG, "callCapabilities: ${callDetails.callCapabilities}")
-        Log.d(TAG, "creationTimeMillis: ${callDetails.creationTimeMillis}")
-        logBundle("extras", callDetails.extras)
-        logBundle("intentExtras", callDetails.intentExtras)
-        Log.d(TAG, "===== End Call.Details dump =====")
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "===== Call.Details dump =====")
+            Log.d(TAG, "handle: ${callDetails.handle}")
+            Log.d(TAG, "handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
+            Log.d(TAG, "callerDisplayName: '${callDetails.callerDisplayName}'")
+            Log.d(
+                TAG,
+                "callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}"
+            )
+            Log.d(TAG, "callDirection: ${callDetails.callDirection}")
+            Log.d(TAG, "accountHandle: ${callDetails.accountHandle}")
+            Log.d(TAG, "callProperties: ${callDetails.callProperties}")
+            Log.d(TAG, "callCapabilities: ${callDetails.callCapabilities}")
+            Log.d(TAG, "creationTimeMillis: ${callDetails.creationTimeMillis}")
+            logBundle("extras", callDetails.extras)
+            logBundle("intentExtras", callDetails.intentExtras)
+            Log.d(TAG, "===== End Call.Details dump =====")
+        }
     }
 
     @Suppress("DEPRECATION") // Bundle.get() is the only way to dump unknown-typed extras
     private fun logBundle(label: String, bundle: Bundle?) {
-        if (bundle != null && !bundle.isEmpty) {
-            for (key in bundle.keySet()) Log.d(TAG, "$label[$key]: ${bundle.get(key)}")
-        } else {
-            Log.d(TAG, "$label: (empty)")
+        if (BuildConfig.DEBUG) {
+            if (bundle != null && !bundle.isEmpty) {
+                for (key in bundle.keySet()) Log.d(TAG, "$label[$key]: ${bundle.get(key)}")
+            } else {
+                Log.d(TAG, "$label: (empty)")
+            }
         }
     }
 
-    private suspend fun processCall(callDetails: Call.Details, screener: CallScreener): CallResponse {
+    private suspend fun processCall(
+        callDetails: Call.Details,
+        screener: CallScreener
+    ): CallResponse {
         if (BuildConfig.DEBUG) dumpCallDetails(callDetails)
 
         // Fast path: skip contacts query when blocking is disabled
         if (!screener.isBlockingEnabled) {
-            Log.d(TAG, "Blocking disabled, allowing call without contacts query")
+            if (BuildConfig.DEBUG) Log.d(
+                TAG,
+                "Blocking disabled, allowing call without contacts query"
+            )
             return allowResponse
         }
 
@@ -152,15 +170,24 @@ class CallBlockerService : CallScreeningService() {
             ),
             callerDisplayName = callDetails.callerDisplayName?.takeIf { it.isNotBlank() }
         )
-        Log.d(TAG, "Evaluation — isContact: ${metadata.isContact}, verification: ${metadata.verificationStatus}, hasDisplayName: ${!metadata.callerDisplayName.isNullOrBlank()}")
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                TAG,
+                "Evaluation — isContact: ${metadata.isContact}, verification: ${metadata.verificationStatus}, hasDisplayName: ${!metadata.callerDisplayName.isNullOrBlank()}"
+            )
+        }
 
         return when (val decision = screener.evaluate(metadata)) {
             is ScreeningDecision.Allow -> {
-                Log.d(TAG, "Screening result — allow")
+                if (BuildConfig.DEBUG) Log.d(TAG, "Screening result — allow")
                 allowResponse
             }
+
             is ScreeningDecision.Block -> {
-                Log.d(TAG, "Screening result — block with action: ${decision.action}")
+                if (BuildConfig.DEBUG) Log.d(
+                    TAG,
+                    "Screening result — block with action: ${decision.action}"
+                )
 
                 try {
                     screener.logBlockedCall(
@@ -200,16 +227,16 @@ class CallBlockerService : CallScreeningService() {
             return
         }
         val channel = NotificationChannel(
-            CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_DEFAULT
+            CHANNEL_ID,
+            getString(R.string.notification_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
         )
         channel.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         manager.createNotificationChannel(channel)
     }
 
     private fun notificationManagerIfPermitted(): NotificationManager? {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
             Log.w(TAG, "POST_NOTIFICATIONS not granted, skipping notification")
             return null
         }

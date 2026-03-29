@@ -13,11 +13,11 @@ import com.example.callblocker.data.SettingsRepository
 import com.example.callblocker.service.CallLogHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -27,7 +27,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "CallBlocker"
-        // Prune blocked call records older than 90 days on startup to keep the database manageable
         private const val RETENTION_DAYS = 90L
     }
 
@@ -49,27 +48,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val _errorEvent = MutableSharedFlow<String>()
-    val errorEvent = _errorEvent.asSharedFlow()
+    val errorEvent: SharedFlow<String> = _errorEvent.asSharedFlow()
 
-    val onboardingCompleted = settings.onboardingCompleted.stateIn(
+    val onboardingCompleted: StateFlow<Boolean> = settings.onboardingCompleted.stateIn(
         viewModelScope, sharing, false
     )
 
-    private val screeningSettings = settings.screeningSettings.stateIn(
+    val screeningSettings: StateFlow<ScreeningSettings> = settings.screeningSettings.stateIn(
         viewModelScope, sharing, defaults
     )
-
-    val isBlockingEnabled = screeningSettings.map { it.isBlockingEnabled }
-        .stateIn(viewModelScope, sharing, defaults.isBlockingEnabled)
-
-    val blockingMode = screeningSettings.map { it.blockingMode }
-        .stateIn(viewModelScope, sharing, defaults.blockingMode)
-
-    val allowVerifiedCalls = screeningSettings.map { it.allowVerifiedCalls }
-        .stateIn(viewModelScope, sharing, defaults.allowVerifiedCalls)
-
-    val allowIdentifiedCalls = screeningSettings.map { it.allowIdentifiedCalls }
-        .stateIn(viewModelScope, sharing, defaults.allowIdentifiedCalls)
 
     val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll()
         .catch { e ->
@@ -79,7 +66,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, sharing, emptyList())
 
-    val blockedCount = dao.getCount()
+    val blockedCount: StateFlow<Int> = dao.getCount()
         .catch { e ->
             Log.e(TAG, "Failed to observe blocked count", e)
             _errorEvent.emit(app.getString(R.string.error_database))
@@ -87,33 +74,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         .stateIn(viewModelScope, sharing, 0)
 
-    fun setBlockingEnabled(enabled: Boolean) = launchSetting {
+    fun setBlockingEnabled(enabled: Boolean): Unit = launchSetting {
         settings.setBlockingEnabled(enabled)
     }
 
-    fun setBlockingMode(mode: BlockingAction) = launchSetting {
+    fun setBlockingMode(mode: BlockingAction): Unit = launchSetting {
         settings.setBlockingMode(mode)
     }
 
-    fun setAllowVerifiedCalls(allowed: Boolean) = launchSetting {
+    fun setAllowVerifiedCalls(allowed: Boolean): Unit = launchSetting {
         settings.setAllowVerifiedCalls(allowed)
     }
 
-    fun setAllowIdentifiedCalls(allowed: Boolean) = launchSetting {
+    fun setAllowIdentifiedCalls(allowed: Boolean): Unit = launchSetting {
         settings.setAllowIdentifiedCalls(allowed)
     }
 
-    fun completeOnboarding() = launchSetting {
+    fun completeOnboarding(): Unit = launchSetting {
         settings.setOnboardingCompleted()
     }
 
     fun clearHistory() {
         viewModelScope.launch {
             try {
-                // Fetch numbers while they still exist in DB, then delete
                 val numbers = dao.getAllNumbers()
                 dao.deleteAll()
-                // Best-effort cleanup of system call log (irreversible, so done after DB clear)
                 try {
                     withContext(Dispatchers.IO) {
                         CallLogHelper.deleteNumbers(app, numbers)

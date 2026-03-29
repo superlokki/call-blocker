@@ -33,7 +33,11 @@ object DatabaseKeyManager {
     private const val PREFS_KEY_ENCRYPTED = "encrypted_passphrase"
     private const val PREFS_KEY_IV = "passphrase_iv"
 
-    fun getPassphrase(context: Context): ByteArray {
+
+    fun getPassphrase(
+
+        context: Context
+    ): ByteArray {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val encryptedBase64 = prefs.getString(PREFS_KEY_ENCRYPTED, null)
         val ivBase64 = prefs.getString(PREFS_KEY_IV, null)
@@ -47,11 +51,14 @@ object DatabaseKeyManager {
             } catch (e: Exception) {
                 when (e) {
                     is GeneralSecurityException, is IllegalArgumentException -> {
-                        Log.e(TAG, "Cannot recover DB passphrase (${e.javaClass.simpleName}). " +
-                                "Clearing and regenerating.", e)
+                        Log.e(
+                            TAG, "Cannot recover DB passphrase (${e.javaClass.simpleName}). " +
+                                    "Clearing and regenerating.", e
+                        )
                         prefs.edit { clear() }
                         context.deleteDatabase(AppDatabase.DB_NAME)
                     }
+
                     else -> throw e
                 }
             }
@@ -65,8 +72,10 @@ object DatabaseKeyManager {
                 putString(PREFS_KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
             }
         } catch (e: GeneralSecurityException) {
-            Log.e(TAG, "CRITICAL: Failed to encrypt DB passphrase — Keystore unavailable. " +
-                    "Using ephemeral passphrase; data WILL BE LOST on next restart.", e)
+            Log.e(
+                TAG, "CRITICAL: Failed to encrypt DB passphrase — Keystore unavailable. " +
+                        "Using ephemeral passphrase; data WILL BE LOST on next restart.", e
+            )
         }
 
         return passphrase
@@ -93,18 +102,27 @@ object DatabaseKeyManager {
             .setKeySize(256)
             .build()
 
-        val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val keyGenerator =
+            KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         keyGenerator.init(spec)
         return keyGenerator.generateKey()
     }
 
-    private fun encrypt(data: ByteArray): Pair<ByteArray, ByteArray> {
+    private fun encrypt(
+
+        data: ByteArray
+    ): Pair<ByteArray, ByteArray> {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKeystoreKey())
         return Pair(cipher.doFinal(data), cipher.iv)
     }
 
-    private fun decrypt(encryptedData: ByteArray, iv: ByteArray): ByteArray {
+    private fun decrypt(
+
+        encryptedData: ByteArray,
+
+        iv: ByteArray
+    ): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKeystoreKey(), GCMParameterSpec(128, iv))
         return cipher.doFinal(encryptedData)

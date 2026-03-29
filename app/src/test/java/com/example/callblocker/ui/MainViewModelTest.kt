@@ -72,16 +72,13 @@ class MainViewModelTest {
     // --- StateFlow exposure ---
 
     @Test
-    fun `isBlockingEnabled reflects settings value`() = runTest {
-        viewModel.isBlockingEnabled.test {
-            assertTrue(awaitItem())
-        }
-    }
-
-    @Test
-    fun `blockingMode reflects settings value`() = runTest {
-        viewModel.blockingMode.test {
-            assertEquals(BlockingAction.NOTIFY, awaitItem())
+    fun `screeningSettings reflects default values`() = runTest {
+        viewModel.screeningSettings.test {
+            val settings = awaitItem()
+            assertTrue(settings.isBlockingEnabled)
+            assertEquals(BlockingAction.NOTIFY, settings.blockingMode)
+            assertFalse(settings.allowVerifiedCalls)
+            assertFalse(settings.allowIdentifiedCalls)
         }
     }
 
@@ -103,20 +100,6 @@ class MainViewModelTest {
     fun `onboardingCompleted reflects settings value`() = runTest {
         viewModel.onboardingCompleted.test {
             assertEquals(false, awaitItem())
-        }
-    }
-
-    @Test
-    fun `allowVerifiedCalls reflects settings value`() = runTest {
-        viewModel.allowVerifiedCalls.test {
-            assertFalse(awaitItem())
-        }
-    }
-
-    @Test
-    fun `allowIdentifiedCalls reflects settings value`() = runTest {
-        viewModel.allowIdentifiedCalls.test {
-            assertFalse(awaitItem())
         }
     }
 

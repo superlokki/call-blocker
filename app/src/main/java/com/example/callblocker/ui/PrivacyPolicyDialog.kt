@@ -12,7 +12,9 @@ import androidx.compose.ui.res.stringResource
 import com.example.callblocker.R
 
 @Composable
-fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
+fun PrivacyPolicyDialog(
+    onDismiss: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {

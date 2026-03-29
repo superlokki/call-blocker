@@ -1,4 +1,3 @@
-
 package com.example.callblocker.data
 
 import android.util.Log
@@ -9,10 +8,18 @@ import androidx.room.PrimaryKey
 private const val TAG = "CallBlocker"
 
 enum class BlockingAction {
-    SILENT, NOTIFY, VOICEMAIL;
+
+    SILENT,
+
+    NOTIFY,
+
+
+    VOICEMAIL;
 
     companion object {
-        fun parseOrDefault(value: String?): BlockingAction {
+        fun parseOrDefault(
+            value: String?
+        ): BlockingAction {
             if (value == null) return NOTIFY
             return try {
                 valueOf(value)
@@ -35,10 +42,14 @@ enum class BlockingAction {
     ]
 )
 data class BlockedCall(
+
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+
     val number: String,
+
     val timestamp: Long,
+
     val action: BlockingAction
 ) {
     init {

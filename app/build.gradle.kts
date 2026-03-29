@@ -7,7 +7,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+/**
+ *
+ */
 val keystorePropertiesFile: File = rootProject.file("keystore.properties")
+
+/**
+ *
+ */
 val keystoreProperties: Properties = Properties().apply {
     if (keystorePropertiesFile.exists()) load(FileInputStream(keystorePropertiesFile))
 }

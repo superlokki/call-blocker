@@ -14,6 +14,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 @Database(entities = [BlockedCall::class], version = 2, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
+
     abstract fun blockedCallDao(): BlockedCallDao
 
     companion object {
@@ -26,8 +27,14 @@ abstract class AppDatabase : RoomDatabase() {
         // v2: added indices on timestamp and number columns
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE INDEX IF NOT EXISTS `index_blocked_calls_timestamp` ON `blocked_calls` (`timestamp`)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS `index_blocked_calls_number` ON `blocked_calls` (`number`)")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_blocked_calls_timestamp` " +
+                            "ON `blocked_calls` (`timestamp`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_blocked_calls_number` " +
+                            "ON `blocked_calls` (`number`)"
+                )
             }
         }
 
@@ -80,8 +87,12 @@ abstract class AppDatabase : RoomDatabase() {
                     if (read == 16) String(bytes, Charsets.US_ASCII) else null
                 }
             } catch (e: IOException) {
-                Log.e(TAG, "Failed to read database header for encryption detection — " +
-                        "deleting database as precaution", e)
+                Log.e(
+                    TAG,
+                    "Failed to read database header for encryption detection — " +
+                            "deleting database as precaution",
+                    e
+                )
                 context.deleteDatabase(DB_NAME)
                 return
             }

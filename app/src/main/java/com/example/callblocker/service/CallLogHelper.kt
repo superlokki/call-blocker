@@ -2,11 +2,11 @@ package com.example.callblocker.service
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.CallLog
 import android.util.Log
-import androidx.core.content.ContextCompat
+import com.example.callblocker.BuildConfig
+import com.example.callblocker.hasPermission
 
 object CallLogHelper {
 
@@ -15,39 +15,41 @@ object CallLogHelper {
     /**
      * Deletes system call log entries matching the given [numbers].
      *
-     * First attempts exact string matching against `CallLog.Calls.NUMBER`.
-     * If that finds no entries, falls back to the system's normalized phone
-     * number comparison via `CONTENT_FILTER_URI` to handle format differences
-     * (e.g. "+33612345678" vs "0612345678").
+     * Runs two passes: exact string matching, then normalized phone number
+     * comparison via `CONTENT_FILTER_URI` to catch format differences
+     * (e.g. "+33612345678" vs "0612345678"). Both passes always run so
+     * that partial exact matches don't leave format-mismatched entries behind.
      *
-     * @return the number of entries deleted, or 0 on error/missing permission.
+     * @return the total number of entries deleted, or 0 on error/missing permission.
      */
     fun deleteNumbers(context: Context, numbers: List<String>): Int {
         if (numbers.isEmpty()) return 0
 
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!context.hasPermission(Manifest.permission.WRITE_CALL_LOG)) {
             Log.w(TAG, "WRITE_CALL_LOG permission not granted, skipping call log cleanup")
             return 0
         }
 
         return try {
-            // Fast path: exact string match
+            // Phase 1: exact string match (fast, no per-number queries)
             val placeholders = numbers.joinToString(",") { "?" }
-            val deleted = context.contentResolver.delete(
+            val exactDeleted = context.contentResolver.delete(
                 CallLog.Calls.CONTENT_URI,
                 "${CallLog.Calls.NUMBER} IN ($placeholders)",
                 numbers.toTypedArray()
             )
-            if (deleted > 0) {
-                Log.d(TAG, "Deleted $deleted entries from system call log (exact match)")
-                return deleted
+            if (BuildConfig.DEBUG && exactDeleted > 0) {
+                Log.d(TAG, "Deleted $exactDeleted entries from system call log (exact match)")
             }
 
-            // Fallback: normalized phone number matching via CONTENT_FILTER_URI
-            Log.d(TAG, "Exact match deleted 0 entries, trying normalized match for ${numbers.size} numbers")
-            deleteByNormalizedMatch(context, numbers)
+            // Phase 2: normalized match for numbers the exact match may have missed
+            // (entries already deleted in phase 1 won't appear in query results)
+            val normalizedDeleted = deleteByNormalizedMatch(context, numbers)
+            val total = exactDeleted + normalizedDeleted
+            if (BuildConfig.DEBUG && total == 0) {
+                Log.d(TAG, "No call log entries found for ${numbers.size} numbers")
+            }
+            total
         } catch (e: SecurityException) {
             Log.e(TAG, "SecurityException deleting call log entries", e)
             0
@@ -62,9 +64,7 @@ object CallLogHelper {
      * (`CONTENT_FILTER_URI`), then deletes matched entries by `_ID`.
      */
     private fun deleteByNormalizedMatch(context: Context, numbers: List<String>): Int {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!context.hasPermission(Manifest.permission.READ_CALL_LOG)) {
             Log.w(TAG, "READ_CALL_LOG permission not granted, skipping normalized match")
             return 0
         }
@@ -86,10 +86,7 @@ object CallLogHelper {
             }
         }
 
-        if (idsToDelete.isEmpty()) {
-            Log.w(TAG, "No call log entries found for ${numbers.size} numbers (normalized match)")
-            return 0
-        }
+        if (idsToDelete.isEmpty()) return 0
 
         val idPlaceholders = idsToDelete.joinToString(",") { "?" }
         val deleted = context.contentResolver.delete(
@@ -97,7 +94,10 @@ object CallLogHelper {
             "${CallLog.Calls._ID} IN ($idPlaceholders)",
             idsToDelete.toTypedArray()
         )
-        Log.d(TAG, "Deleted $deleted entries from system call log (normalized match)")
+        if (BuildConfig.DEBUG) Log.d(
+            TAG,
+            "Deleted $deleted entries from system call log (normalized match)"
+        )
         return deleted
     }
 }

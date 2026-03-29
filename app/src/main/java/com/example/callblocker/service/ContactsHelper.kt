@@ -2,11 +2,10 @@ package com.example.callblocker.service
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
 import android.util.Log
-import androidx.core.content.ContextCompat
+import com.example.callblocker.hasPermission
 
 object ContactsHelper {
 
@@ -26,9 +25,7 @@ object ContactsHelper {
     fun isContact(context: Context, phoneNumber: String?): Boolean {
         if (phoneNumber.isNullOrBlank()) return false
 
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!context.hasPermission(Manifest.permission.READ_CONTACTS)) {
             Log.w(TAG, "READ_CONTACTS permission not granted, allowing call")
             return true
         }

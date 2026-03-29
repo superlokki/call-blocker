@@ -7,10 +7,19 @@ import com.example.callblocker.data.ScreeningSettings
 import kotlinx.coroutines.flow.StateFlow
 
 enum class VerificationStatus {
-    NOT_VERIFIED, PASSED, FAILED;
+
+    NOT_VERIFIED,
+
+    PASSED,
+
+    FAILED;
 
     companion object {
-        fun fromConnectionStatus(status: Int): VerificationStatus = when (status) {
+
+        fun fromConnectionStatus(
+
+            status: Int
+        ): VerificationStatus = when (status) {
             android.telecom.Connection.VERIFICATION_STATUS_PASSED -> PASSED
             android.telecom.Connection.VERIFICATION_STATUS_FAILED -> FAILED
             else -> NOT_VERIFIED
@@ -18,9 +27,13 @@ enum class VerificationStatus {
     }
 }
 
+
 data class CallMetadata(
+
     val isContact: Boolean,
+
     val verificationStatus: VerificationStatus = VerificationStatus.NOT_VERIFIED,
+
     val callerDisplayName: String? = null
 )
 
@@ -31,11 +44,17 @@ data class CallMetadata(
  */
 sealed class ScreeningDecision {
     data object Allow : ScreeningDecision()
-    data class Block(val action: BlockingAction) : ScreeningDecision()
+
+    data class Block(
+
+        val action: BlockingAction
+    ) : ScreeningDecision()
 }
 
 class CallScreener(
+
     private val settings: StateFlow<ScreeningSettings>,
+
     private val dao: BlockedCallDao
 ) {
     /** Whether call blocking is currently enabled. Reads from in-memory [StateFlow]. */
@@ -50,9 +69,12 @@ class CallScreener(
      * 2. Caller is a contact → allow
      * 3. STIR/SHAKEN verified (if setting enabled) → allow
      * 4. Caller ID present (if setting enabled) → allow
-     * 5. Otherwise → block with configured mode
+     * 5. Otherwise, → block with configured mode
      */
-    fun evaluate(metadata: CallMetadata): ScreeningDecision {
+    fun evaluate(
+
+        metadata: CallMetadata
+    ): ScreeningDecision {
         val s = settings.value
 
         if (!s.isBlockingEnabled) return ScreeningDecision.Allow
@@ -70,7 +92,12 @@ class CallScreener(
     }
 
     /** Persists a blocked call record to the Room database. */
-    suspend fun logBlockedCall(number: String, decision: ScreeningDecision.Block) {
+    suspend fun logBlockedCall(
+
+        number: String,
+
+        decision: ScreeningDecision.Block
+    ) {
         dao.insert(
             BlockedCall(
                 number = number,

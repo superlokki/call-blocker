@@ -8,12 +8,8 @@ import androidx.room.PrimaryKey
 private const val TAG = "CallBlocker"
 
 enum class BlockingAction {
-
     SILENT,
-
     NOTIFY,
-
-
     VOICEMAIL;
 
     companion object {
@@ -42,14 +38,10 @@ enum class BlockingAction {
     ]
 )
 data class BlockedCall(
-
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-
     val number: String,
-
     val timestamp: Long,
-
     val action: BlockingAction
 ) {
     init {

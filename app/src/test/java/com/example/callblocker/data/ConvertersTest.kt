@@ -7,16 +7,12 @@ class ConvertersTest {
 
     private val converters = Converters()
 
-    // --- fromBlockingAction ---
-
     @Test
     fun `fromBlockingAction returns name for all values`() {
         BlockingAction.entries.forEach { action ->
             assertEquals(action.name, converters.fromBlockingAction(action))
         }
     }
-
-    // --- toBlockingAction round-trip ---
 
     @Test
     fun `round-trip preserves all enum values`() {
@@ -27,37 +23,19 @@ class ConvertersTest {
         }
     }
 
-    // --- toBlockingAction with valid strings ---
-
     @Test
-    fun `toBlockingAction SILENT`() {
-        assertEquals(BlockingAction.SILENT, converters.toBlockingAction("SILENT"))
-    }
+    fun `toBlockingAction handles valid and invalid values`() {
+        val cases = mapOf(
+            "SILENT" to BlockingAction.SILENT,
+            "NOTIFY" to BlockingAction.NOTIFY,
+            "VOICEMAIL" to BlockingAction.VOICEMAIL,
+            "DELETED_MODE" to BlockingAction.NOTIFY,
+            "" to BlockingAction.NOTIFY,
+            "silent" to BlockingAction.NOTIFY
+        )
 
-    @Test
-    fun `toBlockingAction NOTIFY`() {
-        assertEquals(BlockingAction.NOTIFY, converters.toBlockingAction("NOTIFY"))
-    }
-
-    @Test
-    fun `toBlockingAction VOICEMAIL`() {
-        assertEquals(BlockingAction.VOICEMAIL, converters.toBlockingAction("VOICEMAIL"))
-    }
-
-    // --- toBlockingAction with invalid strings defaults to NOTIFY ---
-
-    @Test
-    fun `toBlockingAction unknown string defaults to NOTIFY`() {
-        assertEquals(BlockingAction.NOTIFY, converters.toBlockingAction("DELETED_MODE"))
-    }
-
-    @Test
-    fun `toBlockingAction empty string defaults to NOTIFY`() {
-        assertEquals(BlockingAction.NOTIFY, converters.toBlockingAction(""))
-    }
-
-    @Test
-    fun `toBlockingAction lowercase string defaults to NOTIFY`() {
-        assertEquals(BlockingAction.NOTIFY, converters.toBlockingAction("silent"))
+        cases.forEach { (value, expectedAction) ->
+            assertEquals(expectedAction, converters.toBlockingAction(value))
+        }
     }
 }

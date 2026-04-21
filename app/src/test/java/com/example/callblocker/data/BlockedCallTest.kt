@@ -7,14 +7,27 @@ import org.junit.Test
 
 class BlockedCallTest {
 
+    private fun validBlockedCall(
+        id: Long = 0,
+        number: String = "+33612345678",
+        timestamp: Long = 1708300000000L,
+        action: BlockingAction = BlockingAction.NOTIFY
+    ) = BlockedCall(
+        id = id,
+        number = number,
+        timestamp = timestamp,
+        action = action
+    )
+
+    private fun assertConstructorFails(number: String = "+33612345678", timestamp: Long = 1000L) {
+        assertThrows(IllegalArgumentException::class.java) {
+            BlockedCall(number = number, timestamp = timestamp, action = BlockingAction.NOTIFY)
+        }
+    }
+
     @Test
     fun `create BlockedCall with all fields`() {
-        val call = BlockedCall(
-            id = 5,
-            number = "+33612345678",
-            timestamp = 1708300000000L,
-            action = BlockingAction.NOTIFY
-        )
+        val call = validBlockedCall(id = 5)
         assertEquals(5L, call.id)
         assertEquals("+33612345678", call.number)
         assertEquals(1708300000000L, call.timestamp)
@@ -23,22 +36,13 @@ class BlockedCallTest {
 
     @Test
     fun `default id is 0`() {
-        val call = BlockedCall(
-            number = "+33612345678",
-            timestamp = 1708300000000L,
-            action = BlockingAction.SILENT
-        )
+        val call = validBlockedCall(action = BlockingAction.SILENT)
         assertEquals(0L, call.id)
     }
 
     @Test
     fun `copy preserves unchanged fields`() {
-        val original = BlockedCall(
-            id = 1,
-            number = "+33612345678",
-            timestamp = 1708300000000L,
-            action = BlockingAction.NOTIFY
-        )
+        val original = validBlockedCall(id = 1)
         val copied = original.copy(action = BlockingAction.VOICEMAIL)
         assertEquals(original.id, copied.id)
         assertEquals(original.number, copied.number)
@@ -48,23 +52,14 @@ class BlockedCallTest {
 
     @Test
     fun `equality based on all fields`() {
-        val call1 = BlockedCall(
-            id = 1, number = "+33612345678",
-            timestamp = 1708300000000L, action = BlockingAction.NOTIFY
-        )
-        val call2 = BlockedCall(
-            id = 1, number = "+33612345678",
-            timestamp = 1708300000000L, action = BlockingAction.NOTIFY
-        )
+        val call1 = validBlockedCall(id = 1)
+        val call2 = validBlockedCall(id = 1)
         assertEquals(call1, call2)
     }
 
     @Test
     fun `different action means not equal`() {
-        val call1 = BlockedCall(
-            id = 1, number = "+33612345678",
-            timestamp = 1708300000000L, action = BlockingAction.NOTIFY
-        )
+        val call1 = validBlockedCall(id = 1)
         val call2 = call1.copy(action = BlockingAction.SILENT)
         assertNotEquals(call1, call2)
     }
@@ -96,37 +91,25 @@ class BlockedCallTest {
         assertEquals(BlockingAction.VOICEMAIL, entries[2])
     }
 
-    // --- init validation ---
-
     @Test
     fun `blank number throws IllegalArgumentException`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            BlockedCall(number = "", timestamp = 1000L, action = BlockingAction.NOTIFY)
-        }
+        assertConstructorFails(number = "")
     }
 
     @Test
     fun `whitespace-only number throws IllegalArgumentException`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            BlockedCall(number = "   ", timestamp = 1000L, action = BlockingAction.NOTIFY)
-        }
+        assertConstructorFails(number = "   ")
     }
 
     @Test
     fun `zero timestamp throws IllegalArgumentException`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            BlockedCall(number = "+33612345678", timestamp = 0, action = BlockingAction.NOTIFY)
-        }
+        assertConstructorFails(timestamp = 0)
     }
 
     @Test
     fun `negative timestamp throws IllegalArgumentException`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            BlockedCall(number = "+33612345678", timestamp = -1, action = BlockingAction.NOTIFY)
-        }
+        assertConstructorFails(timestamp = -1)
     }
-
-    // --- BlockingAction.parseOrDefault ---
 
     @Test
     fun `parseOrDefault null returns NOTIFY`() {

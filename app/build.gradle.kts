@@ -7,24 +7,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-/**
- *
- */
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
-
-/**
- *
- */
-val keystoreProperties: Properties = Properties().apply {
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
     namespace = "com.example.callblocker"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(37)
     }
 
     if (keystorePropertiesFile.exists()) {
@@ -41,7 +32,7 @@ android {
     defaultConfig {
         applicationId = "com.supernono.callblocker"
         minSdk = 35
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 

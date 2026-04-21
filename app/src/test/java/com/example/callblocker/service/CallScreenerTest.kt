@@ -37,45 +37,44 @@ class CallScreenerTest {
         screener = CallScreener(settingsFlow, dao)
     }
 
+    private fun assertAllows(metadata: CallMetadata) {
+        assertTrue(screener.evaluate(metadata) is ScreeningDecision.Allow)
+    }
+
+    private fun assertBlockedWith(expectedAction: BlockingAction, metadata: CallMetadata) {
+        val result = screener.evaluate(metadata)
+        assertTrue(result is ScreeningDecision.Block)
+        assertEquals(expectedAction, (result as ScreeningDecision.Block).action)
+    }
+
     // --- Core decision logic ---
 
     @Test
     fun `blocking disabled allows any call`() = runTest {
         mockSettings(isBlockingEnabled = false)
-
-        val result = screener.evaluate(CallMetadata(isContact = false))
-
-        assertTrue(result is ScreeningDecision.Allow)
+        assertAllows(CallMetadata(isContact = false))
     }
 
     @Test
     fun `blocking enabled but caller is contact allows call`() = runTest {
         mockSettings()
-
-        val result = screener.evaluate(CallMetadata(isContact = true))
-
-        assertTrue(result is ScreeningDecision.Allow)
+        assertAllows(CallMetadata(isContact = true))
     }
 
     @Test
     fun `blocking enabled and caller is not contact blocks call`() = runTest {
         mockSettings(blockingMode = BlockingAction.NOTIFY)
-
-        val result = screener.evaluate(CallMetadata(isContact = false))
-
-        assertTrue(result is ScreeningDecision.Block)
-        assertEquals(BlockingAction.NOTIFY, (result as ScreeningDecision.Block).action)
+        assertBlockedWith(
+            expectedAction = BlockingAction.NOTIFY,
+            metadata = CallMetadata(isContact = false)
+        )
     }
 
     @Test
     fun `blocked call uses configured mode`() = runTest {
         BlockingAction.entries.forEach { mode ->
             mockSettings(blockingMode = mode)
-
-            val result = screener.evaluate(CallMetadata(isContact = false))
-
-            assertTrue(result is ScreeningDecision.Block)
-            assertEquals(mode, (result as ScreeningDecision.Block).action)
+            assertBlockedWith(mode, CallMetadata(isContact = false))
         }
     }
 
@@ -84,57 +83,48 @@ class CallScreenerTest {
     @Test
     fun `verified call allowed when setting enabled`() = runTest {
         mockSettings(allowVerifiedCalls = true)
-
-        val result = screener.evaluate(
+        assertAllows(
             CallMetadata(
                 isContact = false,
                 verificationStatus = VerificationStatus.PASSED
             )
         )
-
-        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
     fun `verified call blocked when setting disabled`() = runTest {
-        mockSettings(allowVerifiedCalls = false)
-
-        val result = screener.evaluate(
+        mockSettings()
+        assertBlockedWith(
+            expectedAction = BlockingAction.NOTIFY,
             CallMetadata(
                 isContact = false,
                 verificationStatus = VerificationStatus.PASSED
             )
         )
-
-        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
     fun `failed verification blocks call even when setting enabled`() = runTest {
         mockSettings(allowVerifiedCalls = true, blockingMode = BlockingAction.SILENT)
-
-        val result = screener.evaluate(
+        assertBlockedWith(
+            expectedAction = BlockingAction.SILENT,
             CallMetadata(
                 isContact = false,
                 verificationStatus = VerificationStatus.FAILED
             )
         )
-
-        assertTrue(result is ScreeningDecision.Block)
     }
 
     @Test
     fun `not verified status blocks call even when setting enabled`() = runTest {
         mockSettings(allowVerifiedCalls = true)
-
-        val result = screener.evaluate(
+        assertBlockedWith(
+            expectedAction = BlockingAction.NOTIFY,
             CallMetadata(
                 isContact = false,
                 verificationStatus = VerificationStatus.NOT_VERIFIED
             )
         )
-
-        assertTrue(result is ScreeningDecision.Block)
     }
 
     // --- Priority and combinations ---
@@ -142,24 +132,21 @@ class CallScreenerTest {
     @Test
     fun `contact takes priority over verification status`() = runTest {
         mockSettings()
-
-        val result = screener.evaluate(
+        assertAllows(
             CallMetadata(
                 isContact = true,
                 verificationStatus = VerificationStatus.FAILED
             )
         )
-
-        assertTrue(result is ScreeningDecision.Allow)
     }
 
     @Test
     fun `default metadata values block when trust settings enabled`() = runTest {
         mockSettings(allowVerifiedCalls = true)
-
-        val result = screener.evaluate(CallMetadata(isContact = false))
-
-        assertTrue(result is ScreeningDecision.Block)
+        assertBlockedWith(
+            expectedAction = BlockingAction.NOTIFY,
+            metadata = CallMetadata(isContact = false)
+        )
     }
 
     // --- VerificationStatus.fromConnectionStatus ---
@@ -216,12 +203,14 @@ class CallScreenerTest {
     @Test
     fun `logBlockedCall propagates database exception`() = runTest {
         coEvery { dao.insert(any()) } throws RuntimeException("DB full")
+        val error = runCatching {
+            screener.logBlockedCall(
+                "+33600000000",
+                ScreeningDecision.Block(BlockingAction.VOICEMAIL)
+            )
+        }.exceptionOrNull()
 
-        try {
-            screener.logBlockedCall("+33600000000", ScreeningDecision.Block(BlockingAction.VOICEMAIL))
-            assertTrue("Should have thrown", false)
-        } catch (e: RuntimeException) {
-            assertEquals("DB full", e.message)
-        }
+        assertTrue(error is RuntimeException)
+        assertEquals("DB full", error?.message)
     }
 }

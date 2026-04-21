@@ -45,15 +45,9 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private fun buildDatabase(context: Context): AppDatabase {
-            try {
-                System.loadLibrary("sqlcipher")
-            } catch (e: UnsatisfiedLinkError) {
-                Log.e(TAG, "Failed to load SQLCipher native library", e)
-                throw e
-            }
+            loadSqlCipherLibrary()
             deleteUnencryptedDatabase(context)
-            val passphrase = DatabaseKeyManager.getPassphrase(context)
-            val factory = SupportOpenHelperFactory(passphrase)
+            val factory = SupportOpenHelperFactory(DatabaseKeyManager.getPassphrase(context))
 
             return Room.databaseBuilder(
                 context,
@@ -81,11 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
             // SQLCipher databases start with a random salt (16 bytes).
             // Plain SQLite databases start with "SQLite format 3\000".
             val header = try {
-                dbFile.inputStream().use { stream ->
-                    val bytes = ByteArray(16)
-                    val read = stream.read(bytes)
-                    if (read == 16) String(bytes, Charsets.US_ASCII) else null
-                }
+                readDatabaseHeader(dbFile)
             } catch (e: IOException) {
                 Log.e(
                     TAG,
@@ -102,5 +92,21 @@ abstract class AppDatabase : RoomDatabase() {
                 context.deleteDatabase(DB_NAME)
             }
         }
+
+        private fun loadSqlCipherLibrary() {
+            try {
+                System.loadLibrary("sqlcipher")
+            } catch (e: UnsatisfiedLinkError) {
+                Log.e(TAG, "Failed to load SQLCipher native library", e)
+                throw e
+            }
+        }
+
+        private fun readDatabaseHeader(dbFile: java.io.File): String? =
+            dbFile.inputStream().use { stream ->
+                val bytes = ByteArray(16)
+                val read = stream.read(bytes)
+                if (read == bytes.size) String(bytes, Charsets.US_ASCII) else null
+            }
     }
 }

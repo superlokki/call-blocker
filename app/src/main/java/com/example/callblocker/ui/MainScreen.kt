@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -92,7 +94,7 @@ fun MainScreen(
     val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    var showPrivacyPolicy by rememberSaveable { mutableStateOf(false) }
+    val showPrivacyPolicy = rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -111,32 +113,45 @@ fun MainScreen(
     var roleHeld by remember {
         mutableStateOf(roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true)
     }
+    val requiredPermissions = remember {
+        arrayOf(
+            android.Manifest.permission.READ_CONTACTS,
+            android.Manifest.permission.POST_NOTIFICATIONS
+        )
+    }
+
+    fun refreshAccessState() {
+        contactsGranted = hasContactsPermission(context)
+        notificationsGranted = hasNotificationsPermission(context)
+        roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
+        if (contactsGranted && notificationsGranted) permanentlyDenied = false
+    }
 
     // Permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        contactsGranted = results[android.Manifest.permission.READ_CONTACTS] == true ||
-                hasContactsPermission(context)
-        notificationsGranted = results[android.Manifest.permission.POST_NOTIFICATIONS] == true ||
-                hasNotificationsPermission(context)
+        val updatedContactsGranted =
+            results[android.Manifest.permission.READ_CONTACTS] == true ||
+                    hasContactsPermission(context)
+        val updatedNotificationsGranted =
+            results[android.Manifest.permission.POST_NOTIFICATIONS] == true ||
+                    hasNotificationsPermission(context)
 
         if (activity != null) {
-            val contactsPermanentlyDenied = !contactsGranted &&
-                    !activity.shouldShowRequestPermissionRationale(
-                        android.Manifest.permission.READ_CONTACTS
-                    )
-            val notificationsPermanentlyDenied = !notificationsGranted &&
-                    !activity.shouldShowRequestPermissionRationale(
-                        android.Manifest.permission.POST_NOTIFICATIONS
-                    )
+            val contactsPermanentlyDenied = activity.isPermissionPermanentlyDenied(
+                permission = android.Manifest.permission.READ_CONTACTS,
+                isGranted = updatedContactsGranted
+            )
+            val notificationsPermanentlyDenied = activity.isPermissionPermanentlyDenied(
+                permission = android.Manifest.permission.POST_NOTIFICATIONS,
+                isGranted = updatedNotificationsGranted
+            )
             permanentlyDenied = contactsPermanentlyDenied || notificationsPermanentlyDenied
         }
 
-        // After permissions granted, request role if needed
-        if (contactsGranted && roleManager != null) {
-            roleHeld = roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
-        }
+        contactsGranted = updatedContactsGranted
+        notificationsGranted = updatedNotificationsGranted
     }
 
     // Role launcher
@@ -149,21 +164,17 @@ fun MainScreen(
     // Re-check permissions and role when returning from Settings or other apps
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _,
-                                                event ->
+        val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                contactsGranted = hasContactsPermission(context)
-                notificationsGranted = hasNotificationsPermission(context)
-                roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
-                if (contactsGranted && notificationsGranted) permanentlyDenied = false
+                refreshAccessState()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    if (showPrivacyPolicy) {
-        PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false })
+    if (showPrivacyPolicy.value) {
+        PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy.value = false })
     }
 
     LaunchedEffect(Unit) {
@@ -178,7 +189,7 @@ fun MainScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = { showPrivacyPolicy = true }) {
+                    IconButton(onClick = { showPrivacyPolicy.value = true }) {
                         Icon(
                             Icons.Outlined.Info,
                             contentDescription = stringResource(R.string.privacy_policy)
@@ -202,21 +213,8 @@ fun MainScreen(
                         showContactsRationale = !contactsGranted,
                         showNotificationsRationale = !notificationsGranted,
                         permanentlyDenied = permanentlyDenied,
-                        onRequestPermissions = {
-                            permissionLauncher.launch(
-                                arrayOf(
-                                    android.Manifest.permission.READ_CONTACTS,
-                                    android.Manifest.permission.POST_NOTIFICATIONS
-                                )
-                            )
-                        },
-                        onOpenSettings = {
-                            val intent =
-                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = Uri.fromParts("package", context.packageName, null)
-                                }
-                            context.startActivity(intent)
-                        }
+                        onRequestPermissions = { permissionLauncher.launch(requiredPermissions) },
+                        onOpenSettings = { context.openAppSettings() }
                     )
                 }
             }
@@ -227,9 +225,14 @@ fun MainScreen(
                     val roleUnavailableMsg = stringResource(R.string.error_role_unavailable)
                     RoleCard(
                         onActivate = {
-                            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
+                            if (
+                                roleManager != null &&
+                                roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)
+                            ) {
                                 roleLauncher.launch(
-                                    roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+                                    roleManager.createRequestRoleIntent(
+                                        RoleManager.ROLE_CALL_SCREENING
+                                    )
                                 )
                             } else {
                                 viewModel.reportError(roleUnavailableMsg)
@@ -406,6 +409,8 @@ private fun StatusCard(
     blockedCount: Int,
     onToggle: (Boolean) -> Unit
 ) {
+    val statusTitleRes = if (enabled) R.string.blocking_active else R.string.blocking_inactive
+
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -426,7 +431,7 @@ private fun StatusCard(
                 )
                 Column {
                     Text(
-                        stringResource(if (enabled) R.string.blocking_active else R.string.blocking_inactive),
+                        stringResource(statusTitleRes),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
@@ -465,6 +470,8 @@ private fun ModeCard(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             BlockingAction.entries.forEach { action ->
+                val modeUi = blockingModeUi(action)
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -483,23 +490,13 @@ private fun ModeCard(
                         onClick = null,
                         enabled = enabled
                     )
-                    val icon = when (action) {
-                        BlockingAction.SILENT -> Icons.Outlined.CallEnd
-                        BlockingAction.NOTIFY -> Icons.Outlined.Notifications
-                        BlockingAction.VOICEMAIL -> Icons.Outlined.Voicemail
-                    }
-                    val labelRes = when (action) {
-                        BlockingAction.SILENT -> R.string.mode_silent
-                        BlockingAction.NOTIFY -> R.string.mode_notify
-                        BlockingAction.VOICEMAIL -> R.string.mode_voicemail
-                    }
                     Icon(
-                        icon,
+                        modeUi.icon,
                         contentDescription = null, // adjacent Text provides the label
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        stringResource(labelRes),
+                        stringResource(modeUi.labelRes),
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -580,17 +577,11 @@ private fun EmptyStateCard() {
 
 @Composable
 private fun LabeledSwitch(
-
     label: String,
-
     description: String,
-
     checked: Boolean,
-
     onCheckedChange: (Boolean) -> Unit,
-
     enabled: Boolean,
-
     switchContentDescription: String
 ) {
     Row(
@@ -621,7 +612,6 @@ private fun LabeledSwitch(
 
 @Composable
 private fun BlockedCallItem(
-
     call: BlockedCall
 ) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
@@ -637,13 +627,7 @@ private fun BlockedCallItem(
                             .format(blockedCallDateFormatter)
                     )
                     Text(
-                        stringResource(
-                            when (call.action) {
-                                BlockingAction.SILENT -> R.string.action_silent
-                                BlockingAction.NOTIFY -> R.string.action_notify
-                                BlockingAction.VOICEMAIL -> R.string.action_voicemail
-                            }
-                        ),
+                        stringResource(blockedCallActionLabelRes(call.action)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -663,6 +647,33 @@ private fun BlockedCallItem(
 private val blockedCallDateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
 
+private data class BlockingModeUi(
+    val icon: ImageVector,
+    @field:StringRes val labelRes: Int
+)
+
+private fun blockingModeUi(action: BlockingAction): BlockingModeUi = when (action) {
+    BlockingAction.SILENT -> BlockingModeUi(
+        icon = Icons.Outlined.CallEnd,
+        labelRes = R.string.mode_silent
+    )
+    BlockingAction.NOTIFY -> BlockingModeUi(
+        icon = Icons.Outlined.Notifications,
+        labelRes = R.string.mode_notify
+    )
+    BlockingAction.VOICEMAIL -> BlockingModeUi(
+        icon = Icons.Outlined.Voicemail,
+        labelRes = R.string.mode_voicemail
+    )
+}
+
+@StringRes
+private fun blockedCallActionLabelRes(action: BlockingAction): Int = when (action) {
+    BlockingAction.SILENT -> R.string.action_silent
+    BlockingAction.NOTIFY -> R.string.action_notify
+    BlockingAction.VOICEMAIL -> R.string.action_voicemail
+}
+
 private fun hasContactsPermission(
     context: Context
 ): Boolean =
@@ -672,3 +683,16 @@ private fun hasNotificationsPermission(
     context: Context
 ): Boolean =
     context.hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+
+private fun Activity.isPermissionPermanentlyDenied(
+    permission: String,
+    isGranted: Boolean
+): Boolean = !isGranted && !shouldShowRequestPermissionRationale(permission)
+
+private fun Context.openAppSettings() {
+    startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+        }
+    )
+}

@@ -7,24 +7,37 @@ import org.junit.Test
 
 class ScreeningSettingsTest {
 
+    private fun assertSettings(
+        settings: ScreeningSettings,
+        isBlockingEnabled: Boolean,
+        blockingMode: BlockingAction,
+        allowVerifiedCalls: Boolean
+    ) {
+        assertEquals(isBlockingEnabled, settings.isBlockingEnabled)
+        assertEquals(blockingMode, settings.blockingMode)
+        assertEquals(allowVerifiedCalls, settings.allowVerifiedCalls)
+    }
+
     @Test
     fun `default constructor has safe defaults`() {
-        val defaults = ScreeningSettings()
-
-        assertTrue(defaults.isBlockingEnabled)
-        assertEquals(BlockingAction.NOTIFY, defaults.blockingMode)
-        assertFalse(defaults.allowVerifiedCalls)
+        assertSettings(
+            settings = ScreeningSettings(),
+            isBlockingEnabled = true,
+            blockingMode = BlockingAction.NOTIFY,
+            allowVerifiedCalls = false
+        )
     }
 
     @Test
     fun `fail-open error default has blocking disabled`() {
         // This is the error default used by SettingsRepository.screeningSettings
         // when DataStore fails — blocking MUST be disabled to prevent call blocking on errors
-        val errorDefault = ScreeningSettings(isBlockingEnabled = false)
-
-        assertFalse(errorDefault.isBlockingEnabled)
-        assertEquals(BlockingAction.NOTIFY, errorDefault.blockingMode)
-        assertFalse(errorDefault.allowVerifiedCalls)
+        assertSettings(
+            settings = ScreeningSettings(isBlockingEnabled = false),
+            isBlockingEnabled = false,
+            blockingMode = BlockingAction.NOTIFY,
+            allowVerifiedCalls = false
+        )
     }
 
     @Test
@@ -38,14 +51,15 @@ class ScreeningSettingsTest {
 
     @Test
     fun `custom values are preserved through construction`() {
-        val settings = ScreeningSettings(
+        assertSettings(
+            settings = ScreeningSettings(
+                isBlockingEnabled = false,
+                blockingMode = BlockingAction.VOICEMAIL,
+                allowVerifiedCalls = true
+            ),
             isBlockingEnabled = false,
             blockingMode = BlockingAction.VOICEMAIL,
             allowVerifiedCalls = true
         )
-
-        assertFalse(settings.isBlockingEnabled)
-        assertEquals(BlockingAction.VOICEMAIL, settings.blockingMode)
-        assertTrue(settings.allowVerifiedCalls)
     }
 }

@@ -1,5 +1,5 @@
 [versions]
-agp = "9.1.0"
+agp = "9.2.0"
 coreKtx = "1.18.0"
 lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.13.0"
@@ -37,7 +37,7 @@ mockk-android = { group = "io.mockk", name = "mockk-android", version = "1.14.9"
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 turbine = { group = "app.cash.turbine", name = "turbine", version = "1.2.1" }
 androidx-room-testing = { group = "androidx.room", name = "room-testing", version = "2.8.4" }
-sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version = "4.14.0" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version = "4.14.1" }
 androidx-sqlite = { group = "androidx.sqlite", name = "sqlite", version = "2.6.2" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 
@@ -45,4 +45,3 @@ androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profi
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-

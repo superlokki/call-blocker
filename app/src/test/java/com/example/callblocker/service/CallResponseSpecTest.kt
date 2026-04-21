@@ -7,112 +7,51 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CallResponseSpecTest {
+    private data class ExpectedResponse(
+        val disallowCall: Boolean,
+        val rejectCall: Boolean,
+        val skipNotification: Boolean,
+        val silenceCall: Boolean
+    )
 
-    // --- allow() ---
-
-    @Test
-    fun `allow does not disallow call`() {
-        val spec = CallResponseSpec.allow()
-        assertFalse(spec.disallowCall)
+    private fun assertSpec(
+        spec: CallResponseSpec,
+        expected: ExpectedResponse
+    ) {
+        assertEquals(expected.disallowCall, spec.disallowCall)
+        assertEquals(expected.rejectCall, spec.rejectCall)
+        assertEquals(expected.skipNotification, spec.skipNotification)
+        assertEquals(expected.silenceCall, spec.silenceCall)
     }
 
     @Test
-    fun `allow does not reject call`() {
-        val spec = CallResponseSpec.allow()
-        assertFalse(spec.rejectCall)
+    fun `allow returns fully permissive response`() {
+        assertSpec(
+            spec = CallResponseSpec.allow(),
+            expected = ExpectedResponse(
+                disallowCall = false,
+                rejectCall = false,
+                skipNotification = false,
+                silenceCall = false
+            )
+        )
     }
 
     @Test
-    fun `allow does not skip notification`() {
-        val spec = CallResponseSpec.allow()
-        assertFalse(spec.skipNotification)
+    fun `reject returns expected flags for each blocking mode`() {
+        val expectedByMode = mapOf(
+            BlockingAction.SILENT to ExpectedResponse(true, false, true, false),
+            BlockingAction.NOTIFY to ExpectedResponse(true, false, false, false),
+            BlockingAction.VOICEMAIL to ExpectedResponse(true, true, false, false)
+        )
+
+        expectedByMode.forEach { (mode, expectedResponse) ->
+            assertSpec(
+                spec = CallResponseSpec.reject(mode),
+                expected = expectedResponse
+            )
+        }
     }
-
-    @Test
-    fun `allow does not silence call`() {
-        val spec = CallResponseSpec.allow()
-        assertFalse(spec.silenceCall)
-    }
-
-    // --- reject(SILENT) ---
-
-    @Test
-    fun `reject SILENT disallows call`() {
-        val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertTrue(spec.disallowCall)
-    }
-
-    @Test
-    fun `reject SILENT does not actively reject so caller hears ringing`() {
-        val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertFalse(spec.rejectCall)
-    }
-
-    @Test
-    fun `reject SILENT skips notification`() {
-        val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertTrue(spec.skipNotification)
-    }
-
-    @Test
-    fun `reject SILENT silences call`() {
-        val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertFalse(spec.silenceCall)
-    }
-
-    // --- reject(NOTIFY) ---
-
-    @Test
-    fun `reject NOTIFY disallows call`() {
-        val spec = CallResponseSpec.reject(BlockingAction.NOTIFY)
-        assertTrue(spec.disallowCall)
-    }
-
-    @Test
-    fun `reject NOTIFY does not actively reject so caller hears ringing`() {
-        val spec = CallResponseSpec.reject(BlockingAction.NOTIFY)
-        assertFalse(spec.rejectCall)
-    }
-
-    @Test
-    fun `reject NOTIFY does not skip notification`() {
-        val spec = CallResponseSpec.reject(BlockingAction.NOTIFY)
-        assertFalse(spec.skipNotification)
-    }
-
-    @Test
-    fun `reject NOTIFY silences call`() {
-        val spec = CallResponseSpec.reject(BlockingAction.NOTIFY)
-        assertFalse(spec.silenceCall)
-    }
-
-    // --- reject(VOICEMAIL) ---
-
-    @Test
-    fun `reject VOICEMAIL disallows call`() {
-        val spec = CallResponseSpec.reject(BlockingAction.VOICEMAIL)
-        assertTrue(spec.disallowCall)
-    }
-
-    @Test
-    fun `reject VOICEMAIL actively rejects so carrier routes to voicemail immediately`() {
-        val spec = CallResponseSpec.reject(BlockingAction.VOICEMAIL)
-        assertTrue(spec.rejectCall)
-    }
-
-    @Test
-    fun `reject VOICEMAIL does not skip notification`() {
-        val spec = CallResponseSpec.reject(BlockingAction.VOICEMAIL)
-        assertFalse(spec.skipNotification)
-    }
-
-    @Test
-    fun `reject VOICEMAIL silences call`() {
-        val spec = CallResponseSpec.reject(BlockingAction.VOICEMAIL)
-        assertFalse(spec.silenceCall)
-    }
-
-    // --- All modes disallow without requesting silence ---
 
     @Test
     fun `all reject modes disallow and do not silence call`() {
@@ -122,8 +61,6 @@ class CallResponseSpecTest {
             assertFalse("$mode should not silence call", spec.silenceCall)
         }
     }
-
-    // --- Only VOICEMAIL actively rejects (carrier routes to voicemail immediately) ---
 
     @Test
     fun `only VOICEMAIL mode actively rejects`() {
@@ -136,8 +73,6 @@ class CallResponseSpecTest {
             )
         }
     }
-
-    // --- Only SILENT skips notification ---
 
     @Test
     fun `only SILENT mode skips notification`() {

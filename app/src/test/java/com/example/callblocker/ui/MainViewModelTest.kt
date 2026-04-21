@@ -39,6 +39,18 @@ class MainViewModelTest {
 
     private lateinit var viewModel: MainViewModel
 
+    private fun advanceViewModel() {
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private suspend fun expectError(action: () -> Unit) {
+        viewModel.errorEvent.test {
+            action()
+            advanceViewModel()
+            assertEquals("Error", awaitItem())
+        }
+    }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -48,7 +60,9 @@ class MainViewModelTest {
         every { database.blockedCallDao() } returns dao
 
         mockkConstructor(SettingsRepository::class)
-        every { anyConstructed<SettingsRepository>().screeningSettings } returns flowOf(ScreeningSettings())
+        every {
+            anyConstructed<SettingsRepository>().screeningSettings
+        } returns flowOf(ScreeningSettings())
         every { anyConstructed<SettingsRepository>().onboardingCompleted } returns flowOf(false)
 
         every { dao.getAll() } returns flowOf(emptyList())
@@ -58,12 +72,12 @@ class MainViewModelTest {
         every { application.getString(any<Int>()) } returns "Error"
 
         viewModel = MainViewModel(application)
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
     }
 
     @After
     fun tearDown() {
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
         Dispatchers.resetMain()
         unmockkAll()
     }
@@ -108,7 +122,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setBlockingEnabled(any()) } returns Unit
 
         viewModel.setBlockingEnabled(false)
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
 
         coVerify { anyConstructed<SettingsRepository>().setBlockingEnabled(false) }
     }
@@ -118,7 +132,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setBlockingMode(any()) } returns Unit
 
         viewModel.setBlockingMode(BlockingAction.SILENT)
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
 
         coVerify { anyConstructed<SettingsRepository>().setBlockingMode(BlockingAction.SILENT) }
     }
@@ -128,7 +142,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any()) } returns Unit
 
         viewModel.setAllowVerifiedCalls(true)
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
 
         coVerify { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(true) }
     }
@@ -138,7 +152,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setOnboardingCompleted() } returns Unit
 
         viewModel.completeOnboarding()
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
 
         coVerify { anyConstructed<SettingsRepository>().setOnboardingCompleted() }
     }
@@ -148,7 +162,7 @@ class MainViewModelTest {
         coEvery { dao.deleteAll() } returns Unit
 
         viewModel.clearHistory()
-        testDispatcher.scheduler.advanceUntilIdle()
+        advanceViewModel()
 
         coVerify { dao.deleteAll() }
     }
@@ -161,11 +175,7 @@ class MainViewModelTest {
             anyConstructed<SettingsRepository>().setBlockingEnabled(any())
         } throws RuntimeException("fail")
 
-        viewModel.errorEvent.test {
-            viewModel.setBlockingEnabled(true)
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals("Error", awaitItem())
-        }
+        expectError { viewModel.setBlockingEnabled(true) }
     }
 
     @Test
@@ -174,11 +184,7 @@ class MainViewModelTest {
             anyConstructed<SettingsRepository>().setBlockingMode(any())
         } throws RuntimeException("fail")
 
-        viewModel.errorEvent.test {
-            viewModel.setBlockingMode(BlockingAction.SILENT)
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals("Error", awaitItem())
-        }
+        expectError { viewModel.setBlockingMode(BlockingAction.SILENT) }
     }
 
     @Test
@@ -187,22 +193,14 @@ class MainViewModelTest {
             anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any())
         } throws RuntimeException("fail")
 
-        viewModel.errorEvent.test {
-            viewModel.setAllowVerifiedCalls(true)
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals("Error", awaitItem())
-        }
+        expectError { viewModel.setAllowVerifiedCalls(true) }
     }
 
     @Test
     fun `clearHistory emits error when deleteAll fails after init succeeded`() = runTest {
         coEvery { dao.deleteAll() } throws RuntimeException("DB error")
 
-        viewModel.errorEvent.test {
-            viewModel.clearHistory()
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertEquals("Error", awaitItem())
-        }
+        expectError { viewModel.clearHistory() }
     }
 
     // --- Init cleanup ---

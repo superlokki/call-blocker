@@ -35,8 +35,10 @@ data class CallResponseSpec private constructor(
 
         fun reject(mode: BlockingAction): CallResponseSpec = CallResponseSpec(
             disallowCall = true,
-            // VOICEMAIL: rejectCall=true actively disconnects → carrier routes to voicemail immediately.
-            // SILENT/NOTIFY: rejectCall=false silently declines on device → caller still hears ringing,
+            // VOICEMAIL: rejectCall=true actively disconnects,
+            // carrier routes to voicemail immediately.
+            // SILENT/NOTIFY: rejectCall=false silently declines on device,
+            // caller still hears ringing,
             // but the phone never rings locally.
             rejectCall = mode == BlockingAction.VOICEMAIL,
             skipNotification = mode == BlockingAction.SILENT,

@@ -22,6 +22,23 @@ class ContactsHelperTest {
     private val context: Context = mockk(relaxed = true)
     private val contentResolver: ContentResolver = mockk(relaxed = true)
 
+    private fun setContactsPermission(granted: Boolean) {
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
+        } returns if (granted) {
+            PackageManager.PERMISSION_GRANTED
+        } else {
+            PackageManager.PERMISSION_DENIED
+        }
+    }
+
+    private fun mockLookupUri(): Uri {
+        val mockUri: Uri = mockk()
+        every { Uri.withAppendedPath(any(), any()) } returns mockUri
+        every { Uri.encode(any()) } answers { firstArg() }
+        return mockUri
+    }
+
     @Before
     fun setUp() {
         mockkStatic(ContextCompat::class)
@@ -51,22 +68,15 @@ class ContactsHelperTest {
 
     @Test
     fun `missing READ_CONTACTS permission returns true as safe default`() {
-        every {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-        } returns PackageManager.PERMISSION_DENIED
+        setContactsPermission(granted = false)
 
         assertTrue(ContactsHelper.isContact(context, "+33612345678"))
     }
 
     @Test
     fun `permission granted and contact found returns true`() {
-        every {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-        } returns PackageManager.PERMISSION_GRANTED
-
-        val mockUri: Uri = mockk()
-        every { Uri.withAppendedPath(any(), any()) } returns mockUri
-        every { Uri.encode(any()) } answers { firstArg() }
+        setContactsPermission(granted = true)
+        val mockUri = mockLookupUri()
 
         val cursor: Cursor = mockk()
         every { contentResolver.query(mockUri, any(), any(), any(), any()) } returns cursor
@@ -78,13 +88,8 @@ class ContactsHelperTest {
 
     @Test
     fun `permission granted and contact not found returns false`() {
-        every {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-        } returns PackageManager.PERMISSION_GRANTED
-
-        val mockUri: Uri = mockk()
-        every { Uri.withAppendedPath(any(), any()) } returns mockUri
-        every { Uri.encode(any()) } answers { firstArg() }
+        setContactsPermission(granted = true)
+        val mockUri = mockLookupUri()
 
         val cursor: Cursor = mockk()
         every { contentResolver.query(mockUri, any(), any(), any(), any()) } returns cursor
@@ -96,13 +101,8 @@ class ContactsHelperTest {
 
     @Test
     fun `permission granted but null cursor returns true as safety measure`() {
-        every {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-        } returns PackageManager.PERMISSION_GRANTED
-
-        val mockUri: Uri = mockk()
-        every { Uri.withAppendedPath(any(), any()) } returns mockUri
-        every { Uri.encode(any()) } answers { firstArg() }
+        setContactsPermission(granted = true)
+        val mockUri = mockLookupUri()
 
         every { contentResolver.query(mockUri, any(), any(), any(), any()) } returns null
 
@@ -111,10 +111,7 @@ class ContactsHelperTest {
 
     @Test
     fun `SecurityException returns true as safe default`() {
-        every {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-        } returns PackageManager.PERMISSION_GRANTED
-
+        setContactsPermission(granted = true)
         every { Uri.withAppendedPath(any(), any()) } throws SecurityException("test")
         every { Uri.encode(any()) } answers { firstArg() }
 
@@ -123,10 +120,7 @@ class ContactsHelperTest {
 
     @Test
     fun `generic Exception returns true as safe default`() {
-        every {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-        } returns PackageManager.PERMISSION_GRANTED
-
+        setContactsPermission(granted = true)
         every { Uri.withAppendedPath(any(), any()) } throws RuntimeException("test")
         every { Uri.encode(any()) } answers { firstArg() }
 

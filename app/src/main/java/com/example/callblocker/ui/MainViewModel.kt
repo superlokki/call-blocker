@@ -2,6 +2,7 @@ package com.example.callblocker.ui
 
 import android.app.Application
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.callblocker.R
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
@@ -55,21 +57,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope, sharing, defaults
     )
 
-    val blockedCalls: StateFlow<List<BlockedCall>> = dao.getAll()
-        .catch { e ->
-            Log.e(TAG, "Failed to observe blocked calls", e)
-            _errorEvent.emit(app.getString(R.string.error_database))
-            emit(emptyList())
-        }
-        .stateIn(viewModelScope, sharing, emptyList())
+    val blockedCalls: StateFlow<List<BlockedCall>> = observeDatabaseState(
+        source = dao.getAll(),
+        initialValue = emptyList(),
+        logMessage = "Failed to observe blocked calls"
+    )
 
-    val blockedCount: StateFlow<Int> = dao.getCount()
-        .catch { e ->
-            Log.e(TAG, "Failed to observe blocked count", e)
-            _errorEvent.emit(app.getString(R.string.error_database))
-            emit(0)
-        }
-        .stateIn(viewModelScope, sharing, 0)
+    val blockedCount: StateFlow<Int> = observeDatabaseState(
+        source = dao.getCount(),
+        initialValue = 0,
+        logMessage = "Failed to observe blocked count"
+    )
 
     fun setBlockingEnabled(enabled: Boolean): Unit = launchSetting {
         settings.setBlockingEnabled(enabled)
@@ -87,15 +85,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.setOnboardingCompleted()
     }
 
-    fun clearHistory() {
-        viewModelScope.launch {
-            try {
-                dao.deleteAll()
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to clear history", e)
-                _errorEvent.emit(app.getString(R.string.error_clear))
-            }
-        }
+    fun clearHistory(): Unit = launchWithError(
+        logMessage = "Failed to clear history",
+        errorResId = R.string.error_clear
+    ) {
+        dao.deleteAll()
     }
 
     fun reportError(message: String) {
@@ -105,12 +99,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun launchSetting(block: suspend () -> Unit) {
+        launchWithError(
+            logMessage = "Failed to save setting",
+            errorResId = R.string.error_save,
+            block = block
+        )
+    }
+
+    private fun <T> observeDatabaseState(
+        source: Flow<T>,
+        initialValue: T,
+        logMessage: String
+    ): StateFlow<T> = source
+        .catch { e ->
+            Log.e(TAG, logMessage, e)
+            _errorEvent.emit(app.getString(R.string.error_database))
+            emit(initialValue)
+        }
+        .stateIn(viewModelScope, sharing, initialValue)
+
+    private fun launchWithError(
+        logMessage: String,
+        @StringRes errorResId: Int,
+        block: suspend () -> Unit
+    ) {
         viewModelScope.launch {
             try {
                 block()
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to save setting", e)
-                _errorEvent.emit(app.getString(R.string.error_save))
+                Log.e(TAG, logMessage, e)
+                _errorEvent.emit(app.getString(errorResId))
             }
         }
     }

@@ -3,6 +3,7 @@ package com.example.callblocker.data
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -61,19 +62,23 @@ class SettingsRepository(private val context: Context) {
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 
-    suspend fun setOnboardingCompleted() {
-        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = true }
+    suspend fun setOnboardingCompleted() = updatePreference {
+        this[Keys.ONBOARDING_COMPLETED] = true
     }
 
-    suspend fun setBlockingEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.BLOCKING_ENABLED] = enabled }
+    suspend fun setBlockingEnabled(enabled: Boolean) = updatePreference {
+        this[Keys.BLOCKING_ENABLED] = enabled
     }
 
-    suspend fun setBlockingMode(mode: BlockingAction) {
-        context.dataStore.edit { it[Keys.BLOCKING_MODE] = mode.name }
+    suspend fun setBlockingMode(mode: BlockingAction) = updatePreference {
+        this[Keys.BLOCKING_MODE] = mode.name
     }
 
-    suspend fun setAllowVerifiedCalls(allowed: Boolean) {
-        context.dataStore.edit { it[Keys.ALLOW_VERIFIED] = allowed }
+    suspend fun setAllowVerifiedCalls(allowed: Boolean) = updatePreference {
+        this[Keys.ALLOW_VERIFIED] = allowed
+    }
+
+    private suspend fun updatePreference(update: MutablePreferences.() -> Unit) {
+        context.dataStore.edit(update)
     }
 }

@@ -33,11 +33,7 @@ object DatabaseKeyManager {
     private const val PREFS_KEY_ENCRYPTED = "encrypted_passphrase"
     private const val PREFS_KEY_IV = "passphrase_iv"
 
-
-    fun getPassphrase(
-
-        context: Context
-    ): ByteArray {
+    fun getPassphrase(context: Context): ByteArray {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val encryptedBase64 = prefs.getString(PREFS_KEY_ENCRYPTED, null)
         val ivBase64 = prefs.getString(PREFS_KEY_IV, null)
@@ -51,12 +47,7 @@ object DatabaseKeyManager {
             } catch (e: Exception) {
                 when (e) {
                     is GeneralSecurityException, is IllegalArgumentException -> {
-                        Log.e(
-                            TAG, "Cannot recover DB passphrase (${e.javaClass.simpleName}). " +
-                                    "Clearing and regenerating.", e
-                        )
-                        prefs.edit { clear() }
-                        context.deleteDatabase(AppDatabase.DB_NAME)
+                        clearCorruptedPassphrase(context, prefs, e)
                     }
 
                     else -> throw e
@@ -108,23 +99,30 @@ object DatabaseKeyManager {
         return keyGenerator.generateKey()
     }
 
-    private fun encrypt(
-
-        data: ByteArray
-    ): Pair<ByteArray, ByteArray> {
+    private fun encrypt(data: ByteArray): Pair<ByteArray, ByteArray> {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKeystoreKey())
         return Pair(cipher.doFinal(data), cipher.iv)
     }
 
-    private fun decrypt(
-
-        encryptedData: ByteArray,
-
-        iv: ByteArray
-    ): ByteArray {
+    private fun decrypt(encryptedData: ByteArray, iv: ByteArray): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKeystoreKey(), GCMParameterSpec(128, iv))
         return cipher.doFinal(encryptedData)
+    }
+
+    private fun clearCorruptedPassphrase(
+        context: Context,
+        prefs: android.content.SharedPreferences,
+        error: Exception
+    ) {
+        Log.e(
+            TAG,
+            "Cannot recover DB passphrase (${error.javaClass.simpleName}). " +
+                    "Clearing and regenerating.",
+            error
+        )
+        prefs.edit { clear() }
+        context.deleteDatabase(AppDatabase.DB_NAME)
     }
 }

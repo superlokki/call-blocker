@@ -31,9 +31,6 @@ import com.example.callblocker.R
 
 @Composable
 fun OnboardingScreen(
-    /**
-     *
-     */
     onGetStarted: () -> Unit
 ) {
     Column(

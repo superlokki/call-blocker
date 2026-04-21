@@ -10,6 +10,7 @@ import com.example.callblocker.hasPermission
 object ContactsHelper {
 
     private const val TAG = "CallBlocker"
+    private val projection = arrayOf(ContactsContract.PhoneLookup._ID)
 
     /**
      * Checks whether [phoneNumber] belongs to a known contact.
@@ -26,8 +27,7 @@ object ContactsHelper {
         if (phoneNumber.isNullOrBlank()) return false
 
         if (!context.hasPermission(Manifest.permission.READ_CONTACTS)) {
-            Log.w(TAG, "READ_CONTACTS permission not granted, allowing call")
-            return true
+            return allowForSafety("READ_CONTACTS permission not granted, allowing call")
         }
 
         return try {
@@ -35,22 +35,26 @@ object ContactsHelper {
                 ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
                 Uri.encode(phoneNumber)
             )
-            val cursor = context.contentResolver.query(
-                uri,
-                arrayOf(ContactsContract.PhoneLookup._ID),
-                null, null, null
-            )
+            val cursor = context.contentResolver.query(uri, projection, null, null, null)
             if (cursor == null) {
-                Log.w(TAG, "Contacts query returned null, allowing call as safety measure")
-                return true
+                return allowForSafety(
+                    "Contacts query returned null, allowing call as safety measure"
+                )
             }
             cursor.use { it.moveToFirst() }
         } catch (e: SecurityException) {
-            Log.e(TAG, "SecurityException querying contacts, allowing call", e)
-            true
+            allowForSafety("SecurityException querying contacts, allowing call", e)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to query contacts, allowing call", e)
-            true
+            allowForSafety("Failed to query contacts, allowing call", e)
         }
+    }
+
+    private fun allowForSafety(message: String, error: Throwable? = null): Boolean {
+        if (error == null) {
+            Log.w(TAG, message)
+        } else {
+            Log.e(TAG, message, error)
+        }
+        return true
     }
 }

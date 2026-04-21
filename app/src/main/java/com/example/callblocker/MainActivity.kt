@@ -16,9 +16,7 @@ import com.example.callblocker.ui.OnboardingScreen
 import com.example.callblocker.ui.theme.CallBlockerTheme
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(
-        savedInstanceState: Bundle?
-    ) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

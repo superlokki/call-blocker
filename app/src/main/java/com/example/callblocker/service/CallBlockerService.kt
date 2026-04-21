@@ -57,7 +57,7 @@ class CallBlockerService : CallScreeningService() {
 
     override fun onCreate() {
         super.onCreate()
-        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "CallBlockerService created")
+        logDebug("CallBlockerService created")
         createNotificationChannel()
         try {
             val settings = SettingsRepository(applicationContext)
@@ -66,7 +66,11 @@ class CallBlockerService : CallScreeningService() {
             val dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
             screener = CallScreener(cachedSettings, dao)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to initialize CallBlockerService — calls will be allowed through", e)
+            Log.e(
+                TAG,
+                "Failed to initialize CallBlockerService — calls will be allowed through",
+                e
+            )
             showInitFailureNotification()
         }
     }
@@ -74,19 +78,17 @@ class CallBlockerService : CallScreeningService() {
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
-        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "CallBlockerService destroyed")
+        logDebug("CallBlockerService destroyed")
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
         // Only screen incoming calls — outgoing calls must always pass through
         if (callDetails.callDirection != Call.Details.DIRECTION_INCOMING) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "onScreenCall - outgoing/unknown direction, allowing")
-            }
+            logDebug("onScreenCall - outgoing/unknown direction, allowing")
             respondToCall(callDetails, allowResponse)
             return
         }
-        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "onScreenCall - incoming call")
+        logDebug("onScreenCall - incoming call")
 
         // If initialization failed, allow the call through (fail-open)
         val screener = this.screener
@@ -117,33 +119,32 @@ class CallBlockerService : CallScreeningService() {
     }
 
     private fun dumpCallDetails(callDetails: Call.Details) {
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Log.d(TAG, "===== Call.Details dump =====")
-            Log.d(TAG, "handle: ${callDetails.handle}")
-            Log.d(TAG, "handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
-            Log.d(
-                TAG,
-                "callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}"
-            )
-            Log.d(TAG, "callDirection: ${callDetails.callDirection}")
-            Log.d(TAG, "accountHandle: ${callDetails.accountHandle}")
-            Log.d(TAG, "callProperties: ${callDetails.callProperties}")
-            Log.d(TAG, "callCapabilities: ${callDetails.callCapabilities}")
-            Log.d(TAG, "creationTimeMillis: ${callDetails.creationTimeMillis}")
-            logBundle("extras", callDetails.extras)
-            logBundle("intentExtras", callDetails.intentExtras)
-            Log.d(TAG, "===== End Call.Details dump =====")
-        }
+        if (!Log.isLoggable(TAG, Log.DEBUG)) return
+
+        logDebug("===== Call.Details dump =====")
+        logDebug("handle: ${callDetails.handle}")
+        logDebug("handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
+        logDebug("callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}")
+        logDebug("callDirection: ${callDetails.callDirection}")
+        logDebug("accountHandle: ${callDetails.accountHandle}")
+        logDebug("callProperties: ${callDetails.callProperties}")
+        logDebug("callCapabilities: ${callDetails.callCapabilities}")
+        logDebug("creationTimeMillis: ${callDetails.creationTimeMillis}")
+        logBundle("extras", callDetails.extras)
+        logBundle("intentExtras", callDetails.intentExtras)
+        logDebug("===== End Call.Details dump =====")
     }
 
     @Suppress("DEPRECATION") // Bundle.get() is the only way to dump unknown-typed extras
     private fun logBundle(label: String, bundle: Bundle?) {
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            if (bundle != null && !bundle.isEmpty) {
-                for (key in bundle.keySet()) Log.d(TAG, "$label[$key]: ${bundle.get(key)}")
-            } else {
-                Log.d(TAG, "$label: (empty)")
+        if (!Log.isLoggable(TAG, Log.DEBUG)) return
+
+        if (bundle != null && !bundle.isEmpty) {
+            for (key in bundle.keySet()) {
+                logDebug("$label[$key]: ${bundle.get(key)}")
             }
+        } else {
+            logDebug("$label: (empty)")
         }
     }
 
@@ -155,9 +156,7 @@ class CallBlockerService : CallScreeningService() {
 
         // Fast path: skip contacts query when blocking is disabled
         if (!screener.isBlockingEnabled) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "Blocking disabled, allowing call without contacts query")
-            }
+            logDebug("Blocking disabled, allowing call without contacts query")
             return allowResponse
         }
 
@@ -168,24 +167,19 @@ class CallBlockerService : CallScreeningService() {
                 callDetails.callerNumberVerificationStatus
             )
         )
-        if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Log.d(
-                TAG,
-                "Evaluation — isContact: ${metadata.isContact}, " +
-                        "verification: ${metadata.verificationStatus}"
-            )
-        }
+        logDebug(
+            "Evaluation — isContact: ${metadata.isContact}, " +
+                    "verification: ${metadata.verificationStatus}"
+        )
 
         return when (val decision = screener.evaluate(metadata)) {
             is ScreeningDecision.Allow -> {
-                if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "Screening result — allow")
+                logDebug("Screening result — allow")
                 allowResponse
             }
 
             is ScreeningDecision.Block -> {
-                if (Log.isLoggable(TAG, Log.DEBUG)) {
-                    Log.d(TAG, "Screening result — block with action: ${decision.action}")
-                }
+                logDebug("Screening result — block with action: ${decision.action}")
 
                 try {
                     screener.logBlockedCall(
@@ -206,6 +200,12 @@ class CallBlockerService : CallScreeningService() {
 
                 CallResponseSpec.reject(decision.action).toCallResponse()
             }
+        }
+    }
+
+    private fun logDebug(message: String) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, message)
         }
     }
 

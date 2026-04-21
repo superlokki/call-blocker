@@ -31,10 +31,7 @@ enum class VerificationStatus {
 data class CallMetadata(
 
     val isContact: Boolean,
-
-    val verificationStatus: VerificationStatus = VerificationStatus.NOT_VERIFIED,
-
-    val callerDisplayName: String? = null
+    val verificationStatus: VerificationStatus = VerificationStatus.NOT_VERIFIED
 )
 
 /**
@@ -68,8 +65,7 @@ class CallScreener(
      * 1. Blocking disabled → allow
      * 2. Caller is a contact → allow
      * 3. STIR/SHAKEN verified (if setting enabled) → allow
-     * 4. Caller ID present (if setting enabled) → allow
-     * 5. Otherwise, → block with configured mode
+     * 4. Otherwise → block with configured mode
      */
     fun evaluate(
 
@@ -81,10 +77,6 @@ class CallScreener(
         if (metadata.isContact) return ScreeningDecision.Allow
 
         if (s.allowVerifiedCalls && metadata.verificationStatus == VerificationStatus.PASSED) {
-            return ScreeningDecision.Allow
-        }
-
-        if (s.allowIdentifiedCalls && !metadata.callerDisplayName.isNullOrBlank()) {
             return ScreeningDecision.Allow
         }
 

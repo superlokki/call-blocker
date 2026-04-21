@@ -24,14 +24,6 @@ interface BlockedCallDao {
     fun getCount(): Flow<Int>
 
     /**
-     * Returns up to 1000 distinct blocked numbers for system call log cleanup.
-     * If more than 1000 distinct numbers exist, excess entries will not be cleaned
-     * from the system call log during [com.example.callblocker.ui.MainViewModel.clearHistory].
-     */
-    @Query("SELECT DISTINCT number FROM blocked_calls LIMIT 1000")
-    suspend fun getAllNumbers(): List<String>
-
-    /**
      *
      */
     @Query("DELETE FROM blocked_calls")

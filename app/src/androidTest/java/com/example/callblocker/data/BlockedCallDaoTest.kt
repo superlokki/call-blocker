@@ -141,26 +141,6 @@ class BlockedCallDaoTest {
         assertEquals(0, dao.getCount().first())
     }
 
-    // --- getAllNumbers ---
-
-    @Test
-    fun getAllNumbers_returnsDistinctNumbers() = runTest {
-        dao.insert(BlockedCall(number = "+33600000001", timestamp = 1000L, action = BlockingAction.SILENT))
-        dao.insert(BlockedCall(number = "+33600000001", timestamp = 2000L, action = BlockingAction.NOTIFY))
-        dao.insert(BlockedCall(number = "+33600000002", timestamp = 3000L, action = BlockingAction.VOICEMAIL))
-
-        val numbers = dao.getAllNumbers()
-        assertEquals(2, numbers.size)
-        assertTrue(numbers.contains("+33600000001"))
-        assertTrue(numbers.contains("+33600000002"))
-    }
-
-    @Test
-    fun getAllNumbers_emptyTableReturnsEmptyList() = runTest {
-        val numbers = dao.getAllNumbers()
-        assertTrue(numbers.isEmpty())
-    }
-
     // --- getAll 200-row limit ---
 
     @Test

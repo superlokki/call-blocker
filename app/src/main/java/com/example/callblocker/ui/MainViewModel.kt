@@ -10,8 +10,6 @@ import com.example.callblocker.data.BlockedCall
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
-import com.example.callblocker.service.CallLogHelper
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +18,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.days
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -86,10 +83,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.setAllowVerifiedCalls(allowed)
     }
 
-    fun setAllowIdentifiedCalls(allowed: Boolean): Unit = launchSetting {
-        settings.setAllowIdentifiedCalls(allowed)
-    }
-
     fun completeOnboarding(): Unit = launchSetting {
         settings.setOnboardingCompleted()
     }
@@ -97,15 +90,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearHistory() {
         viewModelScope.launch {
             try {
-                val numbers = dao.getAllNumbers()
                 dao.deleteAll()
-                try {
-                    withContext(Dispatchers.IO) {
-                        CallLogHelper.deleteNumbers(app, numbers)
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "System call log cleanup failed (non-critical)", e)
-                }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to clear history", e)
                 _errorEvent.emit(app.getString(R.string.error_clear))

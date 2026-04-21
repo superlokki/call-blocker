@@ -23,12 +23,6 @@ class CallResponseSpecTest {
     }
 
     @Test
-    fun `allow does not skip call log`() {
-        val spec = CallResponseSpec.allow()
-        assertFalse(spec.skipCallLog)
-    }
-
-    @Test
     fun `allow does not skip notification`() {
         val spec = CallResponseSpec.allow()
         assertFalse(spec.skipNotification)
@@ -63,13 +57,7 @@ class CallResponseSpecTest {
     @Test
     fun `reject SILENT silences call`() {
         val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertTrue(spec.silenceCall)
-    }
-
-    @Test
-    fun `reject SILENT skips call log`() {
-        val spec = CallResponseSpec.reject(BlockingAction.SILENT)
-        assertTrue(spec.skipCallLog)
+        assertFalse(spec.silenceCall)
     }
 
     // --- reject(NOTIFY) ---
@@ -95,7 +83,7 @@ class CallResponseSpecTest {
     @Test
     fun `reject NOTIFY silences call`() {
         val spec = CallResponseSpec.reject(BlockingAction.NOTIFY)
-        assertTrue(spec.silenceCall)
+        assertFalse(spec.silenceCall)
     }
 
     // --- reject(VOICEMAIL) ---
@@ -121,27 +109,17 @@ class CallResponseSpecTest {
     @Test
     fun `reject VOICEMAIL silences call`() {
         val spec = CallResponseSpec.reject(BlockingAction.VOICEMAIL)
-        assertTrue(spec.silenceCall)
+        assertFalse(spec.silenceCall)
     }
 
-    // --- All modes skip call log ---
+    // --- All modes disallow without requesting silence ---
 
     @Test
-    fun `all reject modes skip call log`() {
-        BlockingAction.entries.forEach { mode ->
-            val spec = CallResponseSpec.reject(mode)
-            assertTrue("$mode should skip call log", spec.skipCallLog)
-        }
-    }
-
-    // --- All modes disallow and silence ---
-
-    @Test
-    fun `all reject modes disallow and silence call`() {
+    fun `all reject modes disallow and do not silence call`() {
         BlockingAction.entries.forEach { mode ->
             val spec = CallResponseSpec.reject(mode)
             assertTrue("$mode should disallow call", spec.disallowCall)
-            assertTrue("$mode should silence call", spec.silenceCall)
+            assertFalse("$mode should not silence call", spec.silenceCall)
         }
     }
 

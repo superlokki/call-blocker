@@ -17,8 +17,7 @@ internal val Context.dataStore: DataStore<Preferences> by preferencesDataStore(n
 data class ScreeningSettings(
     val isBlockingEnabled: Boolean = true,
     val blockingMode: BlockingAction = BlockingAction.NOTIFY,
-    val allowVerifiedCalls: Boolean = false,
-    val allowIdentifiedCalls: Boolean = false
+    val allowVerifiedCalls: Boolean = false
 )
 
 class SettingsRepository(private val context: Context) {
@@ -32,7 +31,6 @@ class SettingsRepository(private val context: Context) {
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val ALLOW_VERIFIED = booleanPreferencesKey("allow_verified_calls")
-        val ALLOW_IDENTIFIED = booleanPreferencesKey("allow_identified_calls")
     }
 
     /**
@@ -55,8 +53,7 @@ class SettingsRepository(private val context: Context) {
             ScreeningSettings(
                 isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true,
                 blockingMode = BlockingAction.parseOrDefault(prefs[Keys.BLOCKING_MODE]),
-                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false,
-                allowIdentifiedCalls = prefs[Keys.ALLOW_IDENTIFIED] ?: false
+                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false
             )
         }
 
@@ -78,9 +75,5 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAllowVerifiedCalls(allowed: Boolean) {
         context.dataStore.edit { it[Keys.ALLOW_VERIFIED] = allowed }
-    }
-
-    suspend fun setAllowIdentifiedCalls(allowed: Boolean) {
-        context.dataStore.edit { it[Keys.ALLOW_IDENTIFIED] = allowed }
     }
 }

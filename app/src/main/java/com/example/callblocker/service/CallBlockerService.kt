@@ -10,7 +10,6 @@ import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import com.example.callblocker.BuildConfig
 import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
 import com.example.callblocker.data.BlockingAction
@@ -58,7 +57,7 @@ class CallBlockerService : CallScreeningService() {
 
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.DEBUG) Log.d(TAG, "CallBlockerService created")
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "CallBlockerService created")
         createNotificationChannel()
         try {
             val settings = SettingsRepository(applicationContext)
@@ -75,17 +74,19 @@ class CallBlockerService : CallScreeningService() {
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
-        if (BuildConfig.DEBUG) Log.d(TAG, "CallBlockerService destroyed")
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "CallBlockerService destroyed")
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
         // Only screen incoming calls — outgoing calls must always pass through
         if (callDetails.callDirection != Call.Details.DIRECTION_INCOMING) {
-            if (BuildConfig.DEBUG) Log.d(TAG, "onScreenCall - outgoing/unknown direction, allowing")
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Log.d(TAG, "onScreenCall - outgoing/unknown direction, allowing")
+            }
             respondToCall(callDetails, allowResponse)
             return
         }
-        if (BuildConfig.DEBUG) Log.d(TAG, "onScreenCall - incoming call")
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "onScreenCall - incoming call")
 
         // If initialization failed, allow the call through (fail-open)
         val screener = this.screener
@@ -116,11 +117,10 @@ class CallBlockerService : CallScreeningService() {
     }
 
     private fun dumpCallDetails(callDetails: Call.Details) {
-        if (BuildConfig.DEBUG) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "===== Call.Details dump =====")
             Log.d(TAG, "handle: ${callDetails.handle}")
             Log.d(TAG, "handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
-            Log.d(TAG, "callerDisplayName: '${callDetails.callerDisplayName}'")
             Log.d(
                 TAG,
                 "callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}"
@@ -138,7 +138,7 @@ class CallBlockerService : CallScreeningService() {
 
     @Suppress("DEPRECATION") // Bundle.get() is the only way to dump unknown-typed extras
     private fun logBundle(label: String, bundle: Bundle?) {
-        if (BuildConfig.DEBUG) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
             if (bundle != null && !bundle.isEmpty) {
                 for (key in bundle.keySet()) Log.d(TAG, "$label[$key]: ${bundle.get(key)}")
             } else {
@@ -151,14 +151,13 @@ class CallBlockerService : CallScreeningService() {
         callDetails: Call.Details,
         screener: CallScreener
     ): CallResponse {
-        if (BuildConfig.DEBUG) dumpCallDetails(callDetails)
+        dumpCallDetails(callDetails)
 
         // Fast path: skip contacts query when blocking is disabled
         if (!screener.isBlockingEnabled) {
-            if (BuildConfig.DEBUG) Log.d(
-                TAG,
-                "Blocking disabled, allowing call without contacts query"
-            )
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Log.d(TAG, "Blocking disabled, allowing call without contacts query")
+            }
             return allowResponse
         }
 
@@ -167,27 +166,26 @@ class CallBlockerService : CallScreeningService() {
             isContact = ContactsHelper.isContact(applicationContext, number),
             verificationStatus = VerificationStatus.fromConnectionStatus(
                 callDetails.callerNumberVerificationStatus
-            ),
-            callerDisplayName = callDetails.callerDisplayName?.takeIf { it.isNotBlank() }
+            )
         )
-        if (BuildConfig.DEBUG) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(
                 TAG,
-                "Evaluation — isContact: ${metadata.isContact}, verification: ${metadata.verificationStatus}, hasDisplayName: ${!metadata.callerDisplayName.isNullOrBlank()}"
+                "Evaluation — isContact: ${metadata.isContact}, " +
+                        "verification: ${metadata.verificationStatus}"
             )
         }
 
         return when (val decision = screener.evaluate(metadata)) {
             is ScreeningDecision.Allow -> {
-                if (BuildConfig.DEBUG) Log.d(TAG, "Screening result — allow")
+                if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "Screening result — allow")
                 allowResponse
             }
 
             is ScreeningDecision.Block -> {
-                if (BuildConfig.DEBUG) Log.d(
-                    TAG,
-                    "Screening result — block with action: ${decision.action}"
-                )
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Log.d(TAG, "Screening result — block with action: ${decision.action}")
+                }
 
                 try {
                     screener.logBlockedCall(
@@ -215,7 +213,6 @@ class CallBlockerService : CallScreeningService() {
         return CallResponse.Builder()
             .setDisallowCall(disallowCall)
             .setRejectCall(rejectCall)
-            .setSkipCallLog(skipCallLog)
             .setSkipNotification(skipNotification)
             .setSilenceCall(silenceCall)
             .build()

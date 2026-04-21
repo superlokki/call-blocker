@@ -14,7 +14,6 @@ class ScreeningSettingsTest {
         assertTrue(defaults.isBlockingEnabled)
         assertEquals(BlockingAction.NOTIFY, defaults.blockingMode)
         assertFalse(defaults.allowVerifiedCalls)
-        assertFalse(defaults.allowIdentifiedCalls)
     }
 
     @Test
@@ -26,7 +25,6 @@ class ScreeningSettingsTest {
         assertFalse(errorDefault.isBlockingEnabled)
         assertEquals(BlockingAction.NOTIFY, errorDefault.blockingMode)
         assertFalse(errorDefault.allowVerifiedCalls)
-        assertFalse(errorDefault.allowIdentifiedCalls)
     }
 
     @Test
@@ -43,13 +41,11 @@ class ScreeningSettingsTest {
         val settings = ScreeningSettings(
             isBlockingEnabled = false,
             blockingMode = BlockingAction.VOICEMAIL,
-            allowVerifiedCalls = true,
-            allowIdentifiedCalls = true
+            allowVerifiedCalls = true
         )
 
         assertFalse(settings.isBlockingEnabled)
         assertEquals(BlockingAction.VOICEMAIL, settings.blockingMode)
         assertTrue(settings.allowVerifiedCalls)
-        assertTrue(settings.allowIdentifiedCalls)
     }
 }

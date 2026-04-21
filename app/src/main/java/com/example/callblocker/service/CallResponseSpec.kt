@@ -10,9 +10,8 @@ import com.example.callblocker.data.BlockingAction
  * - `rejectCall`: true = actively reject/disconnect the call;
  *   false with disallowCall=true = silently decline (typically routes to voicemail).
  *   Note: actual voicemail routing behavior varies by OEM and carrier.
- * - `skipCallLog`: omit the call from the system call log
  * - `skipNotification`: suppress the system "missed call" notification
- * - `silenceCall`: mute the ringtone (belt-and-suspenders with disallowCall)
+ * - `silenceCall`: mute the ringtone for calls which are allowed to continue ringing.
  *
  * Only [allow] and [reject] produce valid configurations; the constructor is private
  * to prevent inconsistent flag combinations.
@@ -21,7 +20,6 @@ import com.example.callblocker.data.BlockingAction
 data class CallResponseSpec private constructor(
     val disallowCall: Boolean,
     val rejectCall: Boolean,
-    val skipCallLog: Boolean,
     val skipNotification: Boolean,
     val silenceCall: Boolean
 ) {
@@ -29,7 +27,6 @@ data class CallResponseSpec private constructor(
         private val ALLOW = CallResponseSpec(
             disallowCall = false,
             rejectCall = false,
-            skipCallLog = false,
             skipNotification = false,
             silenceCall = false
         )
@@ -42,9 +39,8 @@ data class CallResponseSpec private constructor(
             // SILENT/NOTIFY: rejectCall=false silently declines on device → caller still hears ringing,
             // but the phone never rings locally.
             rejectCall = mode == BlockingAction.VOICEMAIL,
-            skipCallLog = true,
             skipNotification = mode == BlockingAction.SILENT,
-            silenceCall = true
+            silenceCall = false
         )
     }
 }

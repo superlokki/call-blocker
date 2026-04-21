@@ -23,14 +23,12 @@ class CallScreenerTest {
     private fun mockSettings(
         isBlockingEnabled: Boolean = true,
         blockingMode: BlockingAction = BlockingAction.NOTIFY,
-        allowVerifiedCalls: Boolean = false,
-        allowIdentifiedCalls: Boolean = false
+        allowVerifiedCalls: Boolean = false
     ) {
         settingsFlow.value = ScreeningSettings(
             isBlockingEnabled = isBlockingEnabled,
             blockingMode = blockingMode,
-            allowVerifiedCalls = allowVerifiedCalls,
-            allowIdentifiedCalls = allowIdentifiedCalls
+            allowVerifiedCalls = allowVerifiedCalls
         )
     }
 
@@ -139,78 +137,6 @@ class CallScreenerTest {
         assertTrue(result is ScreeningDecision.Block)
     }
 
-    // --- Caller ID (CNAM) ---
-
-    @Test
-    fun `identified call allowed when setting enabled`() = runTest {
-        mockSettings(allowIdentifiedCalls = true)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                callerDisplayName = "Jean Dupont"
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Allow)
-    }
-
-    @Test
-    fun `identified call blocked when setting disabled`() = runTest {
-        mockSettings(allowIdentifiedCalls = false)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                callerDisplayName = "Jean Dupont"
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Block)
-    }
-
-    @Test
-    fun `null caller name blocks call even when setting enabled`() = runTest {
-        mockSettings(allowIdentifiedCalls = true)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                callerDisplayName = null
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Block)
-    }
-
-    @Test
-    fun `blank caller name blocks call even when setting enabled`() = runTest {
-        mockSettings(allowIdentifiedCalls = true)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                callerDisplayName = "   "
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Block)
-    }
-
-    @Test
-    fun `empty string caller name blocks call even when setting enabled`() = runTest {
-        mockSettings(allowIdentifiedCalls = true)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                callerDisplayName = ""
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Block)
-    }
-
     // --- Priority and combinations ---
 
     @Test
@@ -228,52 +154,8 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `contact takes priority over caller display name`() = runTest {
-        mockSettings(allowIdentifiedCalls = false)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = true,
-                callerDisplayName = null
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Allow)
-    }
-
-    @Test
-    fun `both trust signals enabled and call matches both allows call`() = runTest {
-        mockSettings(allowVerifiedCalls = true, allowIdentifiedCalls = true)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                verificationStatus = VerificationStatus.PASSED,
-                callerDisplayName = "SFR Service Client"
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Allow)
-    }
-
-    @Test
-    fun `failed verification with caller ID allowed when identified setting enabled`() = runTest {
-        mockSettings(allowVerifiedCalls = true, allowIdentifiedCalls = true)
-
-        val result = screener.evaluate(
-            CallMetadata(
-                isContact = false,
-                verificationStatus = VerificationStatus.FAILED,
-                callerDisplayName = "Restaurant Le Petit"
-            )
-        )
-
-        assertTrue(result is ScreeningDecision.Allow)
-    }
-
-    @Test
     fun `default metadata values block when trust settings enabled`() = runTest {
-        mockSettings(allowVerifiedCalls = true, allowIdentifiedCalls = true)
+        mockSettings(allowVerifiedCalls = true)
 
         val result = screener.evaluate(CallMetadata(isContact = false))
 

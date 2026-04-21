@@ -8,7 +8,6 @@ import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
-import com.example.callblocker.service.CallLogHelper
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -19,7 +18,7 @@ import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -36,7 +35,7 @@ class MainViewModelTest {
     private val application: Application = mockk(relaxed = true)
     private val dao: BlockedCallDao = mockk(relaxed = true)
     private val database: AppDatabase = mockk()
-    private val testDispatcher = UnconfinedTestDispatcher()
+    private val testDispatcher = StandardTestDispatcher()
 
     private lateinit var viewModel: MainViewModel
 
@@ -45,10 +44,8 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         mockkObject(AppDatabase.Companion)
-        mockkObject(CallLogHelper)
         every { AppDatabase.getInstance(any()) } returns database
         every { database.blockedCallDao() } returns dao
-        every { CallLogHelper.deleteNumbers(any(), any()) } returns 0
 
         mockkConstructor(SettingsRepository::class)
         every { anyConstructed<SettingsRepository>().screeningSettings } returns flowOf(ScreeningSettings())
@@ -61,10 +58,12 @@ class MainViewModelTest {
         every { application.getString(any<Int>()) } returns "Error"
 
         viewModel = MainViewModel(application)
+        testDispatcher.scheduler.advanceUntilIdle()
     }
 
     @After
     fun tearDown() {
+        testDispatcher.scheduler.advanceUntilIdle()
         Dispatchers.resetMain()
         unmockkAll()
     }
@@ -78,7 +77,6 @@ class MainViewModelTest {
             assertTrue(settings.isBlockingEnabled)
             assertEquals(BlockingAction.NOTIFY, settings.blockingMode)
             assertFalse(settings.allowVerifiedCalls)
-            assertFalse(settings.allowIdentifiedCalls)
         }
     }
 
@@ -110,6 +108,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setBlockingEnabled(any()) } returns Unit
 
         viewModel.setBlockingEnabled(false)
+        testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { anyConstructed<SettingsRepository>().setBlockingEnabled(false) }
     }
@@ -119,6 +118,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setBlockingMode(any()) } returns Unit
 
         viewModel.setBlockingMode(BlockingAction.SILENT)
+        testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { anyConstructed<SettingsRepository>().setBlockingMode(BlockingAction.SILENT) }
     }
@@ -128,17 +128,9 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any()) } returns Unit
 
         viewModel.setAllowVerifiedCalls(true)
+        testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(true) }
-    }
-
-    @Test
-    fun `setAllowIdentifiedCalls calls settings`() = runTest {
-        coEvery { anyConstructed<SettingsRepository>().setAllowIdentifiedCalls(any()) } returns Unit
-
-        viewModel.setAllowIdentifiedCalls(true)
-
-        coVerify { anyConstructed<SettingsRepository>().setAllowIdentifiedCalls(true) }
     }
 
     @Test
@@ -146,6 +138,7 @@ class MainViewModelTest {
         coEvery { anyConstructed<SettingsRepository>().setOnboardingCompleted() } returns Unit
 
         viewModel.completeOnboarding()
+        testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { anyConstructed<SettingsRepository>().setOnboardingCompleted() }
     }
@@ -155,23 +148,9 @@ class MainViewModelTest {
         coEvery { dao.deleteAll() } returns Unit
 
         viewModel.clearHistory()
+        testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { dao.deleteAll() }
-    }
-
-    @Test
-    fun `clearHistory calls getAllNumbers then deleteAll then deleteNumbers in order`() = runTest {
-        val numbers = listOf("+33600000001", "+33600000002")
-        coEvery { dao.getAllNumbers() } returns numbers
-        coEvery { dao.deleteAll() } returns Unit
-
-        viewModel.clearHistory()
-
-        coVerify(ordering = io.mockk.Ordering.ORDERED) {
-            dao.getAllNumbers()
-            dao.deleteAll()
-        }
-        io.mockk.verify { CallLogHelper.deleteNumbers(any(), numbers) }
     }
 
     // --- Error propagation ---
@@ -184,6 +163,7 @@ class MainViewModelTest {
 
         viewModel.errorEvent.test {
             viewModel.setBlockingEnabled(true)
+            testDispatcher.scheduler.advanceUntilIdle()
             assertEquals("Error", awaitItem())
         }
     }
@@ -196,6 +176,7 @@ class MainViewModelTest {
 
         viewModel.errorEvent.test {
             viewModel.setBlockingMode(BlockingAction.SILENT)
+            testDispatcher.scheduler.advanceUntilIdle()
             assertEquals("Error", awaitItem())
         }
     }
@@ -208,54 +189,20 @@ class MainViewModelTest {
 
         viewModel.errorEvent.test {
             viewModel.setAllowVerifiedCalls(true)
+            testDispatcher.scheduler.advanceUntilIdle()
             assertEquals("Error", awaitItem())
         }
     }
 
     @Test
-    fun `setAllowIdentifiedCalls emits error on failure`() = runTest {
-        coEvery {
-            anyConstructed<SettingsRepository>().setAllowIdentifiedCalls(any())
-        } throws RuntimeException("fail")
-
-        viewModel.errorEvent.test {
-            viewModel.setAllowIdentifiedCalls(true)
-            assertEquals("Error", awaitItem())
-        }
-    }
-
-    @Test
-    fun `clearHistory emits error on failure`() = runTest {
-        coEvery { dao.getAllNumbers() } throws RuntimeException("fail")
-
-        viewModel.errorEvent.test {
-            viewModel.clearHistory()
-            assertEquals("Error", awaitItem())
-        }
-    }
-
-    @Test
-    fun `clearHistory emits error when deleteAll fails`() = runTest {
-        coEvery { dao.getAllNumbers() } returns listOf("+33600000001")
+    fun `clearHistory emits error when deleteAll fails after init succeeded`() = runTest {
         coEvery { dao.deleteAll() } throws RuntimeException("DB error")
 
         viewModel.errorEvent.test {
             viewModel.clearHistory()
+            testDispatcher.scheduler.advanceUntilIdle()
             assertEquals("Error", awaitItem())
         }
-    }
-
-    @Test
-    fun `clearHistory succeeds even when CallLogHelper throws`() = runTest {
-        val numbers = listOf("+33600000001")
-        coEvery { dao.getAllNumbers() } returns numbers
-        coEvery { dao.deleteAll() } returns Unit
-        every { CallLogHelper.deleteNumbers(any(), any()) } throws RuntimeException("call log error")
-
-        viewModel.clearHistory()
-
-        coVerify { dao.deleteAll() }
-        // No error event should be emitted — call log cleanup is non-critical
     }
 
     // --- Init cleanup ---

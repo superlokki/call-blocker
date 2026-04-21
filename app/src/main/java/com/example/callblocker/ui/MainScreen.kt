@@ -89,7 +89,6 @@ fun MainScreen(
     val enabled = settings.isBlockingEnabled
     val mode = settings.blockingMode
     val allowVerified = settings.allowVerifiedCalls
-    val allowIdentified = settings.allowIdentifiedCalls
     val calls by viewModel.blockedCalls.collectAsState()
     val count by viewModel.blockedCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -101,6 +100,9 @@ fun MainScreen(
     // Permission state
     var contactsGranted by remember {
         mutableStateOf(hasContactsPermission(context))
+    }
+    var notificationsGranted by remember {
+        mutableStateOf(hasNotificationsPermission(context))
     }
     var permanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
@@ -114,12 +116,21 @@ fun MainScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        contactsGranted = results[android.Manifest.permission.READ_CONTACTS] == true
+        contactsGranted = results[android.Manifest.permission.READ_CONTACTS] == true ||
+                hasContactsPermission(context)
+        notificationsGranted = results[android.Manifest.permission.POST_NOTIFICATIONS] == true ||
+                hasNotificationsPermission(context)
 
-        if (!contactsGranted && activity != null) {
-            permanentlyDenied = !activity.shouldShowRequestPermissionRationale(
-                android.Manifest.permission.READ_CONTACTS
-            )
+        if (activity != null) {
+            val contactsPermanentlyDenied = !contactsGranted &&
+                    !activity.shouldShowRequestPermissionRationale(
+                        android.Manifest.permission.READ_CONTACTS
+                    )
+            val notificationsPermanentlyDenied = !notificationsGranted &&
+                    !activity.shouldShowRequestPermissionRationale(
+                        android.Manifest.permission.POST_NOTIFICATIONS
+                    )
+            permanentlyDenied = contactsPermanentlyDenied || notificationsPermanentlyDenied
         }
 
         // After permissions granted, request role if needed
@@ -142,8 +153,9 @@ fun MainScreen(
                                                 event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 contactsGranted = hasContactsPermission(context)
+                notificationsGranted = hasNotificationsPermission(context)
                 roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
-                if (contactsGranted) permanentlyDenied = false
+                if (contactsGranted && notificationsGranted) permanentlyDenied = false
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -183,17 +195,17 @@ fun MainScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Permission card — shown when contacts permission is missing
-            if (!contactsGranted) {
+            // Permission card — shown when required permissions are missing
+            if (!contactsGranted || !notificationsGranted) {
                 item {
                     PermissionCard(
+                        showContactsRationale = !contactsGranted,
+                        showNotificationsRationale = !notificationsGranted,
                         permanentlyDenied = permanentlyDenied,
                         onRequestPermissions = {
                             permissionLauncher.launch(
                                 arrayOf(
                                     android.Manifest.permission.READ_CONTACTS,
-                                    android.Manifest.permission.READ_CALL_LOG,
-                                    android.Manifest.permission.WRITE_CALL_LOG,
                                     android.Manifest.permission.POST_NOTIFICATIONS
                                 )
                             )
@@ -209,7 +221,7 @@ fun MainScreen(
                 }
             }
 
-            // Role card — shown when permissions OK but role not held
+            // Role card — shown once contacts access is available and role not held
             if (contactsGranted && !roleHeld) {
                 item {
                     val roleUnavailableMsg = stringResource(R.string.error_role_unavailable)
@@ -247,8 +259,6 @@ fun MainScreen(
                 TrustSignalsCard(
                     allowVerified = allowVerified,
                     onAllowVerifiedChanged = viewModel::setAllowVerifiedCalls,
-                    allowIdentified = allowIdentified,
-                    onAllowIdentifiedChanged = viewModel::setAllowIdentifiedCalls,
                     enabled = enabled
                 )
             }
@@ -288,6 +298,8 @@ fun MainScreen(
 
 @Composable
 private fun PermissionCard(
+    showContactsRationale: Boolean,
+    showNotificationsRationale: Boolean,
     permanentlyDenied: Boolean,
     onRequestPermissions: () -> Unit,
     onOpenSettings: () -> Unit
@@ -325,16 +337,20 @@ private fun PermissionCard(
                     Text(stringResource(R.string.permission_open_settings))
                 }
             } else {
-                Text(
-                    stringResource(R.string.permission_contacts_rationale),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    stringResource(R.string.permission_notifications_rationale),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (showContactsRationale) {
+                    Text(
+                        stringResource(R.string.permission_contacts_rationale),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (showNotificationsRationale) {
+                    Text(
+                        stringResource(R.string.permission_notifications_rationale),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Button(
                     onClick = onRequestPermissions,
                     modifier = Modifier.fillMaxWidth()
@@ -495,13 +511,7 @@ private fun ModeCard(
 @Composable
 private fun TrustSignalsCard(
     allowVerified: Boolean,
-
     onAllowVerifiedChanged: (Boolean) -> Unit,
-
-    allowIdentified: Boolean,
-
-    onAllowIdentifiedChanged: (Boolean) -> Unit,
-
     enabled: Boolean
 ) {
     OutlinedCard(
@@ -533,14 +543,6 @@ private fun TrustSignalsCard(
                 onCheckedChange = onAllowVerifiedChanged,
                 enabled = enabled,
                 switchContentDescription = stringResource(R.string.cd_toggle_verified)
-            )
-            LabeledSwitch(
-                label = stringResource(R.string.trust_identified_label),
-                description = stringResource(R.string.trust_identified_description),
-                checked = allowIdentified,
-                onCheckedChange = onAllowIdentifiedChanged,
-                enabled = enabled,
-                switchContentDescription = stringResource(R.string.cd_toggle_identified)
             )
         }
     }
@@ -662,7 +664,11 @@ private val blockedCallDateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
 
 private fun hasContactsPermission(
-
     context: Context
 ): Boolean =
     context.hasPermission(android.Manifest.permission.READ_CONTACTS)
+
+private fun hasNotificationsPermission(
+    context: Context
+): Boolean =
+    context.hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)

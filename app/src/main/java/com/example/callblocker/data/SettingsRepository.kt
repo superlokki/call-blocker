@@ -62,19 +62,19 @@ class SettingsRepository(private val context: Context) {
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
     }
 
-    suspend fun setOnboardingCompleted() = updatePreference {
+    suspend fun setOnboardingCompleted(): Unit = updatePreference {
         this[Keys.ONBOARDING_COMPLETED] = true
     }
 
-    suspend fun setBlockingEnabled(enabled: Boolean) = updatePreference {
+    suspend fun setBlockingEnabled(enabled: Boolean): Unit = updatePreference {
         this[Keys.BLOCKING_ENABLED] = enabled
     }
 
-    suspend fun setBlockingMode(mode: BlockingAction) = updatePreference {
+    suspend fun setBlockingMode(mode: BlockingAction): Unit = updatePreference {
         this[Keys.BLOCKING_MODE] = mode.name
     }
 
-    suspend fun setAllowVerifiedCalls(allowed: Boolean) = updatePreference {
+    suspend fun setAllowVerifiedCalls(allowed: Boolean): Unit = updatePreference {
         this[Keys.ALLOW_VERIFIED] = allowed
     }
 

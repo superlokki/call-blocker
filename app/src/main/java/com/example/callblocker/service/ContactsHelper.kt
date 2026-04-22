@@ -36,11 +36,9 @@ object ContactsHelper {
                 Uri.encode(phoneNumber)
             )
             val cursor = context.contentResolver.query(uri, projection, null, null, null)
-            if (cursor == null) {
-                return allowForSafety(
+                ?: return allowForSafety(
                     "Contacts query returned null, allowing call as safety measure"
                 )
-            }
             cursor.use { it.moveToFirst() }
         } catch (e: SecurityException) {
             allowForSafety("SecurityException querying contacts, allowing call", e)

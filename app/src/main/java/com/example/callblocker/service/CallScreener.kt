@@ -51,7 +51,7 @@ class CallScreener(
      * 1. Blocking disabled → allow
      * 2. Caller is a contact → allow
      * 3. STIR/SHAKEN verified (if setting enabled) → allow
-     * 4. Otherwise → block with configured mode
+     * 4. Otherwise, → block with configured mode
      */
     fun evaluate(metadata: CallMetadata): ScreeningDecision {
         val currentSettings = settings.value

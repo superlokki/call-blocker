@@ -41,7 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val cutoff = System.currentTimeMillis() - RETENTION_DAYS.days.inWholeMilliseconds
                 dao.deleteOlderThan(cutoff)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to cleanup old entries", e)
+                Log.e(TAG, "Failed to clean up old entries", e)
             }
         }
     }

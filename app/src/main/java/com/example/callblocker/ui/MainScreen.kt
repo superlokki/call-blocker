@@ -657,10 +657,12 @@ private fun blockingModeUi(action: BlockingAction): BlockingModeUi = when (actio
         icon = Icons.Outlined.CallEnd,
         labelRes = R.string.mode_silent
     )
+
     BlockingAction.NOTIFY -> BlockingModeUi(
         icon = Icons.Outlined.Notifications,
         labelRes = R.string.mode_notify
     )
+
     BlockingAction.VOICEMAIL -> BlockingModeUi(
         icon = Icons.Outlined.Voicemail,
         labelRes = R.string.mode_voicemail

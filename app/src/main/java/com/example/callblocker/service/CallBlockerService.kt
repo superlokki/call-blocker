@@ -213,6 +213,7 @@ class CallBlockerService : CallScreeningService() {
         return CallResponse.Builder()
             .setDisallowCall(disallowCall)
             .setRejectCall(rejectCall)
+            .setSkipCallLog(skipCallLog)
             .setSkipNotification(skipNotification)
             .setSilenceCall(silenceCall)
             .build()

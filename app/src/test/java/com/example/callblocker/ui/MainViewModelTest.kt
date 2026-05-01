@@ -8,6 +8,7 @@ import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
+import com.example.callblocker.service.CallLogHelper
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -56,8 +57,10 @@ class MainViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         mockkObject(AppDatabase.Companion)
+        mockkObject(CallLogHelper)
         every { AppDatabase.getInstance(any()) } returns database
         every { database.blockedCallDao() } returns dao
+        every { CallLogHelper.deleteNumbers(any(), any()) } returns 0
 
         mockkConstructor(SettingsRepository::class)
         every {
@@ -67,6 +70,7 @@ class MainViewModelTest {
 
         every { dao.getAll() } returns flowOf(emptyList())
         every { dao.getCount() } returns flowOf(0)
+        coEvery { dao.getAllNumbers() } returns emptyList()
         coEvery { dao.deleteOlderThan(any()) } returns Unit
 
         every { application.getString(any<Int>()) } returns "Error"
@@ -165,6 +169,22 @@ class MainViewModelTest {
         advanceViewModel()
 
         coVerify { dao.deleteAll() }
+    }
+
+    @Test
+    fun `clearHistory fetches numbers and requests system call log cleanup`() = runTest {
+        val numbers = listOf("+33600000001", "+33600000002")
+        coEvery { dao.getAllNumbers() } returns numbers
+        coEvery { dao.deleteAll() } returns Unit
+
+        viewModel.clearHistory()
+        advanceViewModel()
+
+        coVerify(ordering = io.mockk.Ordering.ORDERED) {
+            dao.getAllNumbers()
+            dao.deleteAll()
+        }
+        io.mockk.verify { CallLogHelper.deleteNumbers(any(), numbers) }
     }
 
     // --- Error propagation ---

@@ -1,6 +1,8 @@
 package com.example.callblocker.service
 
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.service.CallResponseSpec.Companion.allow
+import com.example.callblocker.service.CallResponseSpec.Companion.reject
 
 /**
  * Abstracts the Android `CallScreeningService.CallResponse` flags into a testable data class.
@@ -10,6 +12,9 @@ import com.example.callblocker.data.BlockingAction
  * - `rejectCall`: true = actively reject/disconnect the call;
  *   false with disallowCall=true = silently decline (typically routes to voicemail).
  *   Note: actual voicemail routing behavior varies by OEM and carrier.
+ * - `skipCallLog`: asks Telecom not to surface the blocked call in the user-visible call log.
+ *   Android documents this as a carrier/system-only flag, so third-party apps should treat it
+ *   as a best-effort request rather than a guarantee.
  * - `skipNotification`: suppress the system "missed call" notification
  * - `silenceCall`: mute the ringtone for calls which are allowed to continue ringing.
  *
@@ -20,6 +25,7 @@ import com.example.callblocker.data.BlockingAction
 data class CallResponseSpec private constructor(
     val disallowCall: Boolean,
     val rejectCall: Boolean,
+    val skipCallLog: Boolean,
     val skipNotification: Boolean,
     val silenceCall: Boolean
 ) {
@@ -27,6 +33,7 @@ data class CallResponseSpec private constructor(
         private val ALLOW = CallResponseSpec(
             disallowCall = false,
             rejectCall = false,
+            skipCallLog = false,
             skipNotification = false,
             silenceCall = false
         )
@@ -41,6 +48,7 @@ data class CallResponseSpec private constructor(
             // caller still hears ringing,
             // but the phone never rings locally.
             rejectCall = mode == BlockingAction.VOICEMAIL,
+            skipCallLog = true,
             skipNotification = mode == BlockingAction.SILENT,
             silenceCall = false
         )

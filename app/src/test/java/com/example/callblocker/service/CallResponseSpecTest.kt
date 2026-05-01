@@ -10,6 +10,7 @@ class CallResponseSpecTest {
     private data class ExpectedResponse(
         val disallowCall: Boolean,
         val rejectCall: Boolean,
+        val skipCallLog: Boolean,
         val skipNotification: Boolean,
         val silenceCall: Boolean
     )
@@ -20,6 +21,7 @@ class CallResponseSpecTest {
     ) {
         assertEquals(expected.disallowCall, spec.disallowCall)
         assertEquals(expected.rejectCall, spec.rejectCall)
+        assertEquals(expected.skipCallLog, spec.skipCallLog)
         assertEquals(expected.skipNotification, spec.skipNotification)
         assertEquals(expected.silenceCall, spec.silenceCall)
     }
@@ -31,6 +33,7 @@ class CallResponseSpecTest {
             expected = ExpectedResponse(
                 disallowCall = false,
                 rejectCall = false,
+                skipCallLog = false,
                 skipNotification = false,
                 silenceCall = false
             )
@@ -40,9 +43,9 @@ class CallResponseSpecTest {
     @Test
     fun `reject returns expected flags for each blocking mode`() {
         val expectedByMode = mapOf(
-            BlockingAction.SILENT to ExpectedResponse(true, false, true, false),
-            BlockingAction.NOTIFY to ExpectedResponse(true, false, false, false),
-            BlockingAction.VOICEMAIL to ExpectedResponse(true, true, false, false)
+            BlockingAction.SILENT to ExpectedResponse(true, false, true, true, false),
+            BlockingAction.NOTIFY to ExpectedResponse(true, false, true, false, false),
+            BlockingAction.VOICEMAIL to ExpectedResponse(true, true, true, false, false)
         )
 
         expectedByMode.forEach { (mode, expectedResponse) ->
@@ -59,6 +62,14 @@ class CallResponseSpecTest {
             val spec = CallResponseSpec.reject(mode)
             assertTrue("$mode should disallow call", spec.disallowCall)
             assertFalse("$mode should not silence call", spec.silenceCall)
+        }
+    }
+
+    @Test
+    fun `all reject modes request call log suppression`() {
+        BlockingAction.entries.forEach { mode ->
+            val spec = CallResponseSpec.reject(mode)
+            assertTrue("$mode should request call log suppression", spec.skipCallLog)
         }
     }
 

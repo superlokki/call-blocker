@@ -93,13 +93,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         errorResId = R.string.error_clear
     ) {
         val numbers = dao.getAllNumbers()
-        dao.deleteAll()
-        try {
-            withContext(Dispatchers.IO) {
-                CallLogHelper.deleteNumbers(app, numbers)
+        if (numbers.isNotEmpty() && !CallLogHelper.hasCallLogPermissions(app)) {
+            Log.w(TAG, "Call log permissions not granted, keeping app history for retry")
+            _errorEvent.emit(app.getString(R.string.error_call_log_permission))
+        } else {
+            dao.deleteAll()
+            try {
+                withContext(Dispatchers.IO) {
+                    CallLogHelper.deleteNumbers(app, numbers)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "System call log cleanup failed (non-critical)", e)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "System call log cleanup failed (non-critical)", e)
         }
     }
 

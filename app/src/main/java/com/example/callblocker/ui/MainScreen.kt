@@ -119,6 +119,12 @@ fun MainScreen(
             android.Manifest.permission.POST_NOTIFICATIONS
         )
     }
+    val callLogPermissions = remember {
+        arrayOf(
+            android.Manifest.permission.READ_CALL_LOG,
+            android.Manifest.permission.WRITE_CALL_LOG
+        )
+    }
 
     fun refreshAccessState() {
         contactsGranted = hasContactsPermission(context)
@@ -152,6 +158,17 @@ fun MainScreen(
 
         contactsGranted = updatedContactsGranted
         notificationsGranted = updatedNotificationsGranted
+    }
+
+    val callLogPermissionDeniedMsg = stringResource(R.string.error_call_log_permission)
+    val callLogPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        if (hasCallLogPermissions(context)) {
+            viewModel.clearHistory()
+        } else {
+            viewModel.reportError(callLogPermissionDeniedMsg)
+        }
     }
 
     // Role launcher
@@ -278,7 +295,15 @@ fun MainScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        IconButton(onClick = viewModel::clearHistory) {
+                        IconButton(
+                            onClick = {
+                                if (hasCallLogPermissions(context)) {
+                                    viewModel.clearHistory()
+                                } else {
+                                    callLogPermissionLauncher.launch(callLogPermissions)
+                                }
+                            }
+                        ) {
                             Icon(
                                 Icons.Outlined.DeleteOutline,
                                 contentDescription = stringResource(R.string.clear_history),
@@ -685,6 +710,10 @@ private fun hasNotificationsPermission(
     context: Context
 ): Boolean =
     context.hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+
+private fun hasCallLogPermissions(context: Context): Boolean =
+    context.hasPermission(android.Manifest.permission.READ_CALL_LOG) &&
+            context.hasPermission(android.Manifest.permission.WRITE_CALL_LOG)
 
 private fun Activity.isPermissionPermanentlyDenied(
     permission: String,

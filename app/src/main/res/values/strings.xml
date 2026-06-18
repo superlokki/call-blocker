@@ -61,6 +61,7 @@
     <!-- Errors -->
     <string name="error_save" translatable="false">Erreur lors de la sauvegarde</string>
     <string name="error_clear" translatable="false">Erreur lors de la suppression</string>
+    <string name="error_call_log_permission" translatable="false">Autorisation Journal d\'appels refusée. L\'historique de l\'application est conservé pour réessayer.</string>
     <string name="error_role_unavailable" translatable="false">Le filtrage d\'appels n\'est pas disponible sur cet appareil</string>
     <string name="error_database" translatable="false">Erreur de lecture de la base de données</string>
 

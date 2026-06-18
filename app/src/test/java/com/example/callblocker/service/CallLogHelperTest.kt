@@ -70,6 +70,42 @@ class CallLogHelperTest {
     }
 
     @Test
+    fun `hasCallLogPermissions requires read and write permissions`() {
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)
+        } returns PackageManager.PERMISSION_GRANTED
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG)
+        } returns PackageManager.PERMISSION_DENIED
+
+        assertEquals(false, CallLogHelper.hasCallLogPermissions(context))
+    }
+
+    @Test
+    fun `deleteRecentNumber adds a date lower bound`() {
+        every {
+            ContextCompat.checkSelfPermission(context, any())
+        } returns PackageManager.PERMISSION_GRANTED
+        every { contentResolver.delete(any(), match { "date" in it.lowercase() }, any()) } returns 1
+        every { contentResolver.query(any(), any(), any(), any(), any()) } returns null
+
+        val result = CallLogHelper.deleteRecentNumber(
+            context = context,
+            number = "+33612345678",
+            blockedAtMillis = 10_000
+        )
+
+        assertEquals(1, result)
+        verify {
+            contentResolver.delete(
+                any(),
+                match { "date" in it.lowercase() },
+                match { it.contentEquals(arrayOf("+33612345678", "-290000")) }
+            )
+        }
+    }
+
+    @Test
     fun `SecurityException returns 0`() {
         every {
             ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)

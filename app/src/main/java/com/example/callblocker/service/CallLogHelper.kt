@@ -10,6 +10,7 @@ import com.example.callblocker.hasPermission
 object CallLogHelper {
 
     private const val TAG = "CallBlocker"
+    private const val RECENT_CALL_LOG_WINDOW_MS = 5 * 60 * 1000L
 
     /**
      * Deletes matching entries from the system call log when the platform allows it.
@@ -18,6 +19,26 @@ object CallLogHelper {
      * third-party screening apps, so failures are treated as non-fatal.
      */
     fun deleteNumbers(context: Context, numbers: List<String>): Int {
+        return deleteNumbersSince(context, numbers, minDateMillis = null)
+    }
+
+    fun deleteRecentNumber(context: Context, number: String, blockedAtMillis: Long): Int {
+        return deleteNumbersSince(
+            context = context,
+            numbers = listOf(number),
+            minDateMillis = blockedAtMillis - RECENT_CALL_LOG_WINDOW_MS
+        )
+    }
+
+    fun hasCallLogPermissions(context: Context): Boolean =
+        context.hasPermission(Manifest.permission.WRITE_CALL_LOG) &&
+                context.hasPermission(Manifest.permission.READ_CALL_LOG)
+
+    private fun deleteNumbersSince(
+        context: Context,
+        numbers: List<String>,
+        minDateMillis: Long?
+    ): Int {
         if (numbers.isEmpty()) return 0
 
         if (!context.hasPermission(Manifest.permission.WRITE_CALL_LOG)) {
@@ -27,13 +48,19 @@ object CallLogHelper {
 
         return try {
             val placeholders = numbers.joinToString(",") { "?" }
+            val dateClause = if (minDateMillis != null) " AND ${CallLog.Calls.DATE} >= ?" else ""
+            val selectionArgs = if (minDateMillis != null) {
+                (numbers + minDateMillis.toString()).toTypedArray()
+            } else {
+                numbers.toTypedArray()
+            }
             val exactDeleted = context.contentResolver.delete(
                 CallLog.Calls.CONTENT_URI,
-                "${CallLog.Calls.NUMBER} IN ($placeholders)",
-                numbers.toTypedArray()
+                "${CallLog.Calls.NUMBER} IN ($placeholders)$dateClause",
+                selectionArgs
             )
 
-            val normalizedDeleted = deleteByNormalizedMatch(context, numbers)
+            val normalizedDeleted = deleteByNormalizedMatch(context, numbers, minDateMillis)
             exactDeleted + normalizedDeleted
         } catch (e: SecurityException) {
             Log.e(TAG, "SecurityException deleting call log entries", e)
@@ -44,7 +71,11 @@ object CallLogHelper {
         }
     }
 
-    private fun deleteByNormalizedMatch(context: Context, numbers: List<String>): Int {
+    private fun deleteByNormalizedMatch(
+        context: Context,
+        numbers: List<String>,
+        minDateMillis: Long?
+    ): Int {
         if (!context.hasPermission(Manifest.permission.READ_CALL_LOG)) {
             Log.w(TAG, "READ_CALL_LOG permission not granted, skipping normalized match")
             return 0
@@ -58,13 +89,16 @@ object CallLogHelper {
             )
             context.contentResolver.query(
                 filterUri,
-                arrayOf(CallLog.Calls._ID),
+                arrayOf(CallLog.Calls._ID, CallLog.Calls.DATE),
                 null,
                 null,
                 null
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
-                    idsToDelete.add(cursor.getString(0))
+                    val callDate = cursor.getLong(1)
+                    if (minDateMillis == null || callDate >= minDateMillis) {
+                        idsToDelete.add(cursor.getString(0))
+                    }
                 }
             }
         }

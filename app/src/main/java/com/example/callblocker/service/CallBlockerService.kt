@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -40,6 +41,8 @@ class CallBlockerService : CallScreeningService() {
 
         // Fixed ID so init failure notifications replace each other on service recreation
         private const val INIT_FAILURE_NOTIFICATION_ID = Int.MAX_VALUE
+
+        private val CALL_LOG_CLEANUP_DELAYS_MS = longArrayOf(1_000L, 3_000L, 8_000L)
     }
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -198,7 +201,32 @@ class CallBlockerService : CallScreeningService() {
                     }
                 }
 
+                scheduleSystemCallLogCleanup(number, System.currentTimeMillis())
                 CallResponseSpec.reject(decision.action).toCallResponse()
+            }
+        }
+    }
+
+    private fun scheduleSystemCallLogCleanup(number: String?, blockedAtMillis: Long) {
+        if (number.isNullOrBlank()) return
+
+        scope.launch {
+            if (!CallLogHelper.hasCallLogPermissions(applicationContext)) {
+                Log.w(TAG, "Call log permissions not granted, cannot clean blocked call from Phone")
+                return@launch
+            }
+
+            for (delayMs in CALL_LOG_CLEANUP_DELAYS_MS) {
+                delay(delayMs)
+                val deleted = CallLogHelper.deleteRecentNumber(
+                    context = applicationContext,
+                    number = number,
+                    blockedAtMillis = blockedAtMillis
+                )
+                if (deleted > 0) {
+                    logDebug("Deleted $deleted recent blocked entries from system call log")
+                    return@launch
+                }
             }
         }
     }

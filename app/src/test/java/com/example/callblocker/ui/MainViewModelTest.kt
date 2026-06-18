@@ -16,6 +16,7 @@ import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -60,6 +61,7 @@ class MainViewModelTest {
         mockkObject(CallLogHelper)
         every { AppDatabase.getInstance(any()) } returns database
         every { database.blockedCallDao() } returns dao
+        every { CallLogHelper.hasCallLogPermissions(any()) } returns true
         every { CallLogHelper.deleteNumbers(any(), any()) } returns 0
 
         mockkConstructor(SettingsRepository::class)
@@ -185,6 +187,18 @@ class MainViewModelTest {
             dao.deleteAll()
         }
         io.mockk.verify { CallLogHelper.deleteNumbers(any(), numbers) }
+    }
+
+    @Test
+    fun `clearHistory keeps app history when call log permissions are missing`() = runTest {
+        val numbers = listOf("+33600000001")
+        coEvery { dao.getAllNumbers() } returns numbers
+        every { CallLogHelper.hasCallLogPermissions(any()) } returns false
+
+        expectError { viewModel.clearHistory() }
+
+        coVerify(exactly = 0) { dao.deleteAll() }
+        verify(exactly = 0) { CallLogHelper.deleteNumbers(any(), any()) }
     }
 
     // --- Error propagation ---

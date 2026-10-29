@@ -9,15 +9,15 @@ import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun CallBlockerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
+    darkTheme : Boolean = isSystemInDarkTheme() ,
+    content : @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val colorScheme = if (darkTheme) dynamicDarkColorScheme(context)
     else dynamicLightColorScheme(context)
 
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = colorScheme ,
         content = content
     )
 }

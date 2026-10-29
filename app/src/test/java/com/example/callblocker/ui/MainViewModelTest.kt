@@ -77,7 +77,7 @@ class MainViewModelTest {
 
         every { application.getString(any<Int>()) } returns "Error"
 
-        viewModel = MainViewModel(application)
+        viewModel = MainViewModel(application, testDispatcher)
         advanceViewModel()
     }
 
@@ -91,7 +91,7 @@ class MainViewModelTest {
     // --- StateFlow exposure ---
 
     @Test
-    fun `screeningSettings reflects default values`() = runTest {
+    fun `screeningSettings reflects default values`(): Unit = runTest {
         viewModel.screeningSettings.test {
             val settings = awaitItem()
             assertTrue(settings.isBlockingEnabled)
@@ -101,21 +101,21 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `blockedCount reflects dao value`() = runTest {
+    fun `blockedCount reflects dao value`(): Unit = runTest {
         viewModel.blockedCount.test {
             assertEquals(0, awaitItem())
         }
     }
 
     @Test
-    fun `blockedCalls reflects dao value`() = runTest {
+    fun `blockedCalls reflects dao value`(): Unit = runTest {
         viewModel.blockedCalls.test {
             assertEquals(emptyList<BlockedCall>(), awaitItem())
         }
     }
 
     @Test
-    fun `onboardingCompleted reflects settings value`() = runTest {
+    fun `onboardingCompleted reflects settings value`(): Unit = runTest {
         viewModel.onboardingCompleted.test {
             assertEquals(false, awaitItem())
         }
@@ -124,7 +124,7 @@ class MainViewModelTest {
     // --- Actions ---
 
     @Test
-    fun `setBlockingEnabled calls settings`() = runTest {
+    fun `setBlockingEnabled calls settings`(): Unit = runTest {
         coEvery { anyConstructed<SettingsRepository>().setBlockingEnabled(any()) } returns Unit
 
         viewModel.setBlockingEnabled(false)
@@ -134,7 +134,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `setBlockingMode calls settings`() = runTest {
+    fun `setBlockingMode calls settings`(): Unit = runTest {
         coEvery { anyConstructed<SettingsRepository>().setBlockingMode(any()) } returns Unit
 
         viewModel.setBlockingMode(BlockingAction.SILENT)
@@ -144,7 +144,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `setAllowVerifiedCalls calls settings`() = runTest {
+    fun `setAllowVerifiedCalls calls settings`(): Unit = runTest {
         coEvery { anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any()) } returns Unit
 
         viewModel.setAllowVerifiedCalls(true)
@@ -154,7 +154,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `completeOnboarding calls settings`() = runTest {
+    fun `completeOnboarding calls settings`(): Unit = runTest {
         coEvery { anyConstructed<SettingsRepository>().setOnboardingCompleted() } returns Unit
 
         viewModel.completeOnboarding()
@@ -164,7 +164,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `clearHistory calls dao deleteAll`() = runTest {
+    fun `clearHistory calls dao deleteAll`(): Unit = runTest {
         coEvery { dao.deleteAll() } returns Unit
 
         viewModel.clearHistory()
@@ -174,7 +174,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `clearHistory fetches numbers and requests system call log cleanup`() = runTest {
+    fun `clearHistory fetches numbers and requests system call log cleanup`(): Unit = runTest {
         val numbers = listOf("+33600000001", "+33600000002")
         coEvery { dao.getAllNumbers() } returns numbers
         coEvery { dao.deleteAll() } returns Unit
@@ -190,7 +190,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `clearHistory keeps app history when call log permissions are missing`() = runTest {
+    fun `clearHistory keeps app history when call log permissions are missing`(): Unit = runTest {
         val numbers = listOf("+33600000001")
         coEvery { dao.getAllNumbers() } returns numbers
         every { CallLogHelper.hasCallLogPermissions(any()) } returns false
@@ -204,7 +204,7 @@ class MainViewModelTest {
     // --- Error propagation ---
 
     @Test
-    fun `setBlockingEnabled emits error on failure`() = runTest {
+    fun `setBlockingEnabled emits error on failure`(): Unit = runTest {
         coEvery {
             anyConstructed<SettingsRepository>().setBlockingEnabled(any())
         } throws RuntimeException("fail")
@@ -213,7 +213,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `setBlockingMode emits error on failure`() = runTest {
+    fun `setBlockingMode emits error on failure`(): Unit = runTest {
         coEvery {
             anyConstructed<SettingsRepository>().setBlockingMode(any())
         } throws RuntimeException("fail")
@@ -222,7 +222,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `setAllowVerifiedCalls emits error on failure`() = runTest {
+    fun `setAllowVerifiedCalls emits error on failure`(): Unit = runTest {
         coEvery {
             anyConstructed<SettingsRepository>().setAllowVerifiedCalls(any())
         } throws RuntimeException("fail")
@@ -231,7 +231,7 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `clearHistory emits error when deleteAll fails after init succeeded`() = runTest {
+    fun `clearHistory emits error when deleteAll fails after init succeeded`(): Unit = runTest {
         coEvery { dao.deleteAll() } throws RuntimeException("DB error")
 
         expectError { viewModel.clearHistory() }
@@ -240,7 +240,7 @@ class MainViewModelTest {
     // --- Init cleanup ---
 
     @Test
-    fun `init cleans up entries older than 90 days`() = runTest {
+    fun `init cleans up entries older than 90 days`(): Unit = runTest {
         coVerify { dao.deleteOlderThan(any()) }
     }
 }

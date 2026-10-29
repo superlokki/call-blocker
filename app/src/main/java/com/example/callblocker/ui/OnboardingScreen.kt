@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,52 +32,53 @@ import com.example.callblocker.R
 
 @Composable
 fun OnboardingScreen(
-    onGetStarted: () -> Unit
+    onGetStarted : () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(32.dp) ,
+        horizontalAlignment = Alignment.CenterHorizontally ,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            Icons.Outlined.Shield,
-            contentDescription = null,
-            modifier = Modifier.size(80.dp),
+            Icons.Outlined.Shield ,
+            contentDescription = null ,
+            modifier = Modifier.size(80.dp) ,
             tint = MaterialTheme.colorScheme.primary
         )
 
         Spacer(Modifier.height(24.dp))
 
         Text(
-            stringResource(R.string.onboarding_title),
-            style = MaterialTheme.typography.headlineLarge,
+            stringResource(R.string.onboarding_title) ,
+            style = MaterialTheme.typography.headlineLarge ,
             textAlign = TextAlign.Center
         )
 
         Spacer(Modifier.height(8.dp))
 
         Text(
-            stringResource(R.string.onboarding_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(R.string.onboarding_subtitle) ,
+            style = MaterialTheme.typography.bodyLarge ,
+            color = MaterialTheme.colorScheme.onSurfaceVariant ,
             textAlign = TextAlign.Center
         )
 
         Spacer(Modifier.height(48.dp))
 
-        FeatureRow(Icons.Outlined.People, stringResource(R.string.onboarding_feature_contacts))
+        FeatureRow(Icons.Outlined.People , stringResource(R.string.onboarding_feature_contacts))
         Spacer(Modifier.height(20.dp))
-        FeatureRow(Icons.Outlined.CallEnd, stringResource(R.string.onboarding_feature_block))
+        FeatureRow(Icons.Outlined.CallEnd , stringResource(R.string.onboarding_feature_block))
         Spacer(Modifier.height(20.dp))
-        FeatureRow(Icons.Outlined.History, stringResource(R.string.onboarding_feature_history))
+        FeatureRow(Icons.Outlined.History , stringResource(R.string.onboarding_feature_history))
 
         Spacer(Modifier.height(48.dp))
 
         Button(
-            onClick = onGetStarted,
+            onClick = onGetStarted ,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.onboarding_get_started))
@@ -86,21 +88,21 @@ fun OnboardingScreen(
 
 @Composable
 private fun FeatureRow(
-    icon: ImageVector,
-    text: String
+    icon : ImageVector ,
+    text : String
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth() ,
+        horizontalArrangement = Arrangement.spacedBy(16.dp) ,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            icon,
-            contentDescription = null,
+            icon ,
+            contentDescription = null ,
             tint = MaterialTheme.colorScheme.primary
         )
         Text(
-            text,
+            text ,
             style = MaterialTheme.typography.bodyLarge
         )
     }

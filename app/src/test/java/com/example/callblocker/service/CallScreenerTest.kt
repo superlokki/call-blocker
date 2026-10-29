@@ -50,19 +50,19 @@ class CallScreenerTest {
     // --- Core decision logic ---
 
     @Test
-    fun `blocking disabled allows any call`() = runTest {
+    fun `blocking disabled allows any call`(): Unit = runTest {
         mockSettings(isBlockingEnabled = false)
         assertAllows(CallMetadata(isContact = false))
     }
 
     @Test
-    fun `blocking enabled but caller is contact allows call`() = runTest {
+    fun `blocking enabled but caller is contact allows call`(): Unit = runTest {
         mockSettings()
         assertAllows(CallMetadata(isContact = true))
     }
 
     @Test
-    fun `blocking enabled and caller is not contact blocks call`() = runTest {
+    fun `blocking enabled and caller is not contact blocks call`(): Unit = runTest {
         mockSettings(blockingMode = BlockingAction.NOTIFY)
         assertBlockedWith(
             expectedAction = BlockingAction.NOTIFY,
@@ -71,7 +71,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `blocked call uses configured mode`() = runTest {
+    fun `blocked call uses configured mode`(): Unit = runTest {
         BlockingAction.entries.forEach { mode ->
             mockSettings(blockingMode = mode)
             assertBlockedWith(mode, CallMetadata(isContact = false))
@@ -81,7 +81,7 @@ class CallScreenerTest {
     // --- STIR/SHAKEN verification ---
 
     @Test
-    fun `verified call allowed when setting enabled`() = runTest {
+    fun `verified call allowed when setting enabled`(): Unit = runTest {
         mockSettings(allowVerifiedCalls = true)
         assertAllows(
             CallMetadata(
@@ -92,7 +92,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `verified call blocked when setting disabled`() = runTest {
+    fun `verified call blocked when setting disabled`(): Unit = runTest {
         mockSettings()
         assertBlockedWith(
             expectedAction = BlockingAction.NOTIFY,
@@ -104,7 +104,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `failed verification blocks call even when setting enabled`() = runTest {
+    fun `failed verification blocks call even when setting enabled`(): Unit = runTest {
         mockSettings(allowVerifiedCalls = true, blockingMode = BlockingAction.SILENT)
         assertBlockedWith(
             expectedAction = BlockingAction.SILENT,
@@ -116,7 +116,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `not verified status blocks call even when setting enabled`() = runTest {
+    fun `not verified status blocks call even when setting enabled`(): Unit = runTest {
         mockSettings(allowVerifiedCalls = true)
         assertBlockedWith(
             expectedAction = BlockingAction.NOTIFY,
@@ -130,7 +130,7 @@ class CallScreenerTest {
     // --- Priority and combinations ---
 
     @Test
-    fun `contact takes priority over verification status`() = runTest {
+    fun `contact takes priority over verification status`(): Unit = runTest {
         mockSettings()
         assertAllows(
             CallMetadata(
@@ -141,7 +141,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `default metadata values block when trust settings enabled`() = runTest {
+    fun `default metadata values block when trust settings enabled`(): Unit = runTest {
         mockSettings(allowVerifiedCalls = true)
         assertBlockedWith(
             expectedAction = BlockingAction.NOTIFY,
@@ -175,7 +175,7 @@ class CallScreenerTest {
     // --- Database logging ---
 
     @Test
-    fun `logBlockedCall inserts with correct number and action`() = runTest {
+    fun `logBlockedCall inserts with correct number and action`(): Unit = runTest {
         coEvery { dao.insert(any()) } returns Unit
 
         screener.logBlockedCall("+33612345678", ScreeningDecision.Block(BlockingAction.SILENT))
@@ -188,7 +188,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `logBlockedCall sets timestamp to current time`() = runTest {
+    fun `logBlockedCall sets timestamp to current time`(): Unit = runTest {
         coEvery { dao.insert(any()) } returns Unit
         val before = System.currentTimeMillis()
 
@@ -201,7 +201,7 @@ class CallScreenerTest {
     }
 
     @Test
-    fun `logBlockedCall propagates database exception`() = runTest {
+    fun `logBlockedCall propagates database exception`(): Unit = runTest {
         coEvery { dao.insert(any()) } throws RuntimeException("DB full")
         val error = runCatching {
             screener.logBlockedCall(

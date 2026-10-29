@@ -6,9 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.callblocker.ui.MainScreen
 import com.example.callblocker.ui.MainViewModel
@@ -16,15 +16,15 @@ import com.example.callblocker.ui.OnboardingScreen
 import com.example.callblocker.ui.theme.CallBlockerTheme
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState : Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
             CallBlockerTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val viewModel: MainViewModel = viewModel()
-                    val onboardingCompleted by viewModel.onboardingCompleted.collectAsState()
+                    val viewModel : MainViewModel = viewModel()
+                    val onboardingCompleted by viewModel.onboardingCompleted.collectAsStateWithLifecycle()
 
                     if (onboardingCompleted) {
                         MainScreen(viewModel = viewModel)

@@ -2,7 +2,6 @@ package com.example.callblocker.data
 
 import android.content.Context
 import android.util.Log
-import java.io.IOException
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -10,23 +9,24 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import java.io.IOException
 
-@Database(entities = [BlockedCall::class], version = 2, exportSchema = false)
+@Database(entities = [BlockedCall::class] , version = 2 , exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 
-    abstract fun blockedCallDao(): BlockedCallDao
+    abstract fun blockedCallDao() : BlockedCallDao
 
     companion object {
         private const val TAG = "CallBlocker"
         internal const val DB_NAME = "callblocker.db"
 
         @Volatile
-        private var INSTANCE: AppDatabase? = null
+        private var INSTANCE : AppDatabase? = null
 
         // v2: added indices on timestamp and number columns
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(db: SupportSQLiteDatabase) {
+        private val MIGRATION_1_2 = object : Migration(1 , 2) {
+            override fun migrate(db : SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_blocked_calls_timestamp` " +
                             "ON `blocked_calls` (`timestamp`)"
@@ -38,20 +38,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        fun getInstance(context: Context): AppDatabase {
+        fun getInstance(context : Context) : AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: buildDatabase(context.applicationContext).also { INSTANCE = it }
             }
         }
 
-        private fun buildDatabase(context: Context): AppDatabase {
+        private fun buildDatabase(context : Context) : AppDatabase {
             loadSqlCipherLibrary()
             deleteUnencryptedDatabase(context)
             val factory = SupportOpenHelperFactory(DatabaseKeyManager.getPassphrase(context))
 
             return Room.databaseBuilder(
-                context,
-                AppDatabase::class.java,
+                context ,
+                AppDatabase::class.java ,
                 DB_NAME
             )
                 .openHelperFactory(factory)
@@ -68,19 +68,19 @@ abstract class AppDatabase : RoomDatabase() {
          * "file is not a database". This handles the migration from
          * the unencrypted version of the app.
          */
-        private fun deleteUnencryptedDatabase(context: Context) {
+        private fun deleteUnencryptedDatabase(context : Context) {
             val dbFile = context.getDatabasePath(DB_NAME)
-            if (!dbFile.exists()) return
+            if (! dbFile.exists()) return
 
             // SQLCipher databases start with a random salt (16 bytes).
             // Plain SQLite databases start with "SQLite format 3\000".
             val header = try {
                 readDatabaseHeader(dbFile)
-            } catch (e: IOException) {
+            } catch (e : IOException) {
                 Log.e(
-                    TAG,
+                    TAG ,
                     "Failed to read database header for encryption detection — " +
-                            "deleting database as precaution",
+                            "deleting database as precaution" ,
                     e
                 )
                 context.deleteDatabase(DB_NAME)
@@ -88,7 +88,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
             if (header != null && header.startsWith("SQLite format 3")) {
-                Log.w(TAG, "Deleting unencrypted database for SQLCipher migration")
+                Log.w(TAG , "Deleting unencrypted database for SQLCipher migration")
                 context.deleteDatabase(DB_NAME)
             }
         }
@@ -96,17 +96,17 @@ abstract class AppDatabase : RoomDatabase() {
         private fun loadSqlCipherLibrary() {
             try {
                 System.loadLibrary("sqlcipher")
-            } catch (e: UnsatisfiedLinkError) {
-                Log.e(TAG, "Failed to load SQLCipher native library", e)
+            } catch (e : UnsatisfiedLinkError) {
+                Log.e(TAG , "Failed to load SQLCipher native library" , e)
                 throw e
             }
         }
 
-        private fun readDatabaseHeader(dbFile: java.io.File): String? =
+        private fun readDatabaseHeader(dbFile : java.io.File) : String? =
             dbFile.inputStream().use { stream ->
                 val bytes = ByteArray(16)
                 val read = stream.read(bytes)
-                if (read == bytes.size) String(bytes, Charsets.US_ASCII) else null
+                if (read == bytes.size) String(bytes , Charsets.US_ASCII) else null
             }
     }
 }

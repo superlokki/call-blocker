@@ -1,13 +1,13 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this
+This file provides guidance to coding agents when working with code in this
 repository.
 
 ## Project Overview
 
 Android call blocker app (Kotlin) for Google Pixel 9. Blocks incoming calls from non-contact numbers
 using Android's `CallScreeningService` API. French-language UI with Material 3 Dynamic Color.
-Single-module project targeting Android 15+ (minSdk 35, compileSdk/targetSdk 36).
+Single-module project targeting Android 15+ (minSdk 35, compileSdk/targetSdk 37).
 
 ## Build & Test Commands
 
@@ -55,23 +55,23 @@ MVVM with three layers under `app/src/main/java/com/example/callblocker/`:
 5. Delegate to `CallScreener.evaluate()` (pure logic):
     - Contact → allow
     - STIR/SHAKEN verified (if setting enabled) → allow
-    - Caller ID present (if setting enabled) → allow
     - Otherwise → block with configured mode
-6. Blocked → log to Room DB, optionally notify, reject call
+6. Blocked → log to Room DB, optionally notify, clean system call log, reject call
 
 **Safety principle:** Any failure (permission denied, query error, timeout) defaults to **allowing**
 the call.
 
 ### Blocking Modes
 
-`BlockingAction` enum: `SILENT` (reject + suppress system notification), `NOTIFY` (reject + app
-notification), `VOICEMAIL` (silently decline — routes to voicemail, behavior varies by OEM/carrier).
+`BlockingAction` enum: `SILENT` (silently decline on device + suppress system and app notifications),
+`NOTIFY` (silently decline on device + show app notification), `VOICEMAIL` (actively reject/disconnect
+call — routes to voicemail immediately, behavior varies by OEM/carrier).
 
 ## Key Technical Details
 
 - **Annotation processing:** KSP (not kapt) for Room code generation
 - **State management:** `SettingsRepository` exposes `Flow<T>`, ViewModel converts to `StateFlow`
-  with `stateIn(WhileSubscribed(5000))`
+  with `stateIn(WhileSubscribed(5000))`, Compose UI collects via `collectAsStateWithLifecycle()`
 - **Testing:** MockK for mocking, Turbine for Flow testing, in-memory Room DB for DAO tests. Unit
   test config: `returnDefaultValues = true`
 - **Strings:** All in `res/values/strings.xml`, marked `translatable="false"` (French only)
@@ -86,7 +86,7 @@ notification), `VOICEMAIL` (silently decline — routes to voicemail, behavior v
 
 ## Conventions
 
-- `ContactsHelper` is an `object` (singleton) with static-style methods
+- `ContactsHelper` and `CallLogHelper` are `object` singletons with static-style methods
 - Composable functions use PascalCase
 - Room entity uses `BlockingAction` enum directly (stored as string by Room)
 - DataStore accessed via `Context.dataStore` extension property

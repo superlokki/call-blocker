@@ -1,8 +1,6 @@
 package com.example.callblocker.service
 
 import com.example.callblocker.data.BlockingAction
-import com.example.callblocker.service.CallResponseSpec.Companion.allow
-import com.example.callblocker.service.CallResponseSpec.Companion.reject
 
 /**
  * Abstracts the Android `CallScreeningService.CallResponse` flags into a testable data class.
@@ -23,33 +21,33 @@ import com.example.callblocker.service.CallResponseSpec.Companion.reject
  */
 @ConsistentCopyVisibility
 data class CallResponseSpec private constructor(
-    val disallowCall: Boolean,
-    val rejectCall: Boolean,
-    val skipCallLog: Boolean,
-    val skipNotification: Boolean,
-    val silenceCall: Boolean
+    val disallowCall : Boolean ,
+    val rejectCall : Boolean ,
+    val skipCallLog : Boolean ,
+    val skipNotification : Boolean ,
+    val silenceCall : Boolean
 ) {
     companion object {
         private val ALLOW = CallResponseSpec(
-            disallowCall = false,
-            rejectCall = false,
-            skipCallLog = false,
-            skipNotification = false,
+            disallowCall = false ,
+            rejectCall = false ,
+            skipCallLog = false ,
+            skipNotification = false ,
             silenceCall = false
         )
 
-        fun allow(): CallResponseSpec = ALLOW
+        fun allow() : CallResponseSpec = ALLOW
 
-        fun reject(mode: BlockingAction): CallResponseSpec = CallResponseSpec(
-            disallowCall = true,
+        fun reject(mode : BlockingAction) : CallResponseSpec = CallResponseSpec(
+            disallowCall = true ,
             // VOICEMAIL: rejectCall=true actively disconnects,
             // carrier routes to voicemail immediately.
             // SILENT/NOTIFY: rejectCall=false silently declines on device,
             // caller still hears ringing,
             // but the phone never rings locally.
-            rejectCall = mode == BlockingAction.VOICEMAIL,
-            skipCallLog = true,
-            skipNotification = mode == BlockingAction.SILENT,
+            rejectCall = mode == BlockingAction.VOICEMAIL ,
+            skipCallLog = true ,
+            skipNotification = mode == BlockingAction.SILENT ,
             silenceCall = false
         )
     }

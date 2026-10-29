@@ -12,16 +12,14 @@
 
     <!-- Mode card -->
     <string name="blocking_mode_title" translatable="false">Mode de blocage</string>
-    <string name="mode_silent" translatable="false">Rejet silencieux</string>
-    <string name="mode_notify" translatable="false">Rejet + notification</string>
-    <string name="mode_voicemail" translatable="false">Messagerie vocale</string>
+    <string name="mode_silent" translatable="false">Silencieux</string>
+    <string name="mode_notify" translatable="false">Notification</string>
+    <string name="mode_voicemail" translatable="false">Messagerie</string>
 
     <!-- History -->
     <string name="recent_blocked_calls" translatable="false">Appels bloqués récents</string>
     <string name="clear_history" translatable="false">Vider l\'historique</string>
-    <string name="action_silent" translatable="false">Rejeté silencieusement</string>
-    <string name="action_notify" translatable="false">Rejeté avec notification</string>
-    <string name="action_voicemail" translatable="false">Envoyé en messagerie</string>
+    <string name="action_notify" translatable="false">Notifié</string>
 
     <!-- Permissions -->
     <string name="permission_card_title" translatable="false">Permissions requises</string>
@@ -67,6 +65,7 @@
 
     <!-- Privacy Policy -->
     <string name="privacy_policy" translatable="false">Politique de confidentialité</string>
+    <string name="privacy_policy_content" translatable="false">Dernière mise à jour : février 2026\n\nCallblocker est une application de blocage d\'appels qui fonctionne entièrement en local sur votre appareil.\n\nDonnées collectées\n• Numéros de téléphone des appels bloqués\n• Date et heure du blocage\n• Mode de blocage appliqué\n\nStockage et partage\n• Toutes les données sont stockées localement sur votre appareil (base de données chiffrée).\n• Aucune donnée n\'est envoyée à un serveur distant.\n• Aucune donnée n\'est partagée avec des tiers.\n• Aucun outil d\'analyse ou de suivi n\'est utilisé.\n\nPermissions utilisées\n• Lecture des contacts : pour identifier si un appelant fait partie de vos contacts.\n• Journal d\'appels : pour supprimer les appels bloqués du journal d\'appels système.\n• Notifications : pour vous informer lorsqu\'un appel est bloqué.\n• Filtrage d\'appels : pour intercepter et bloquer les appels indésirables.\n\nConservation des données\n• Les enregistrements d\'appels bloqués sont automatiquement supprimés après 90 jours.\n• Seuls les 200 appels les plus récents sont affichés dans l\'historique.\n\nVos droits\n• Vous pouvez supprimer l\'historique des appels bloqués à tout moment via le bouton « Vider l\'historique ».\n• Désinstaller l\'application supprime toutes les données associées.</string>
     <string name="ok" translatable="false">OK</string>
 
     <!-- Notifications -->

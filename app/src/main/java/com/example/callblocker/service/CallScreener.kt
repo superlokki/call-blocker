@@ -7,12 +7,12 @@ import com.example.callblocker.data.ScreeningSettings
 import kotlinx.coroutines.flow.StateFlow
 
 enum class VerificationStatus {
-    NOT_VERIFIED,
-    PASSED,
+    NOT_VERIFIED ,
+    PASSED ,
     FAILED;
 
     companion object {
-        fun fromConnectionStatus(status: Int): VerificationStatus = when (status) {
+        fun fromConnectionStatus(status : Int) : VerificationStatus = when (status) {
             android.telecom.Connection.VERIFICATION_STATUS_PASSED -> PASSED
             android.telecom.Connection.VERIFICATION_STATUS_FAILED -> FAILED
             else -> NOT_VERIFIED
@@ -21,8 +21,8 @@ enum class VerificationStatus {
 }
 
 data class CallMetadata(
-    val isContact: Boolean,
-    val verificationStatus: VerificationStatus = VerificationStatus.NOT_VERIFIED
+    val isContact : Boolean ,
+    val verificationStatus : VerificationStatus = VerificationStatus.NOT_VERIFIED
 )
 
 /**
@@ -33,15 +33,15 @@ data class CallMetadata(
 sealed class ScreeningDecision {
     data object Allow : ScreeningDecision()
 
-    data class Block(val action: BlockingAction) : ScreeningDecision()
+    data class Block(val action : BlockingAction) : ScreeningDecision()
 }
 
 class CallScreener(
-    private val settings: StateFlow<ScreeningSettings>,
-    private val dao: BlockedCallDao
+    private val settings : StateFlow<ScreeningSettings> ,
+    private val dao : BlockedCallDao
 ) {
     /** Whether call blocking is currently enabled. Reads from in-memory [StateFlow]. */
-    val isBlockingEnabled: Boolean get() = settings.value.isBlockingEnabled
+    val isBlockingEnabled : Boolean get() = settings.value.isBlockingEnabled
 
     /**
      * Evaluates whether an incoming call should be blocked.
@@ -53,10 +53,10 @@ class CallScreener(
      * 3. STIR/SHAKEN verified (if setting enabled) → allow
      * 4. Otherwise, → block with configured mode
      */
-    fun evaluate(metadata: CallMetadata): ScreeningDecision {
+    fun evaluate(metadata : CallMetadata) : ScreeningDecision {
         val currentSettings = settings.value
 
-        if (!currentSettings.isBlockingEnabled) return ScreeningDecision.Allow
+        if (! currentSettings.isBlockingEnabled) return ScreeningDecision.Allow
         if (metadata.isContact) return ScreeningDecision.Allow
 
         if (
@@ -70,11 +70,11 @@ class CallScreener(
     }
 
     /** Persists a blocked call record to the Room database. */
-    suspend fun logBlockedCall(number: String, decision: ScreeningDecision.Block) {
+    suspend fun logBlockedCall(number : String , decision : ScreeningDecision.Block) {
         dao.insert(
             BlockedCall(
-                number = number,
-                timestamp = System.currentTimeMillis(),
+                number = number ,
+                timestamp = System.currentTimeMillis() ,
                 action = decision.action
             )
         )

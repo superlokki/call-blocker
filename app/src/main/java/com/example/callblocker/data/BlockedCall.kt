@@ -8,19 +8,19 @@ import androidx.room.PrimaryKey
 private const val TAG = "CallBlocker"
 
 enum class BlockingAction {
-    SILENT,
-    NOTIFY,
+    SILENT ,
+    NOTIFY ,
     VOICEMAIL;
 
     companion object {
         fun parseOrDefault(
-            value: String?
-        ): BlockingAction {
+            value : String?
+        ) : BlockingAction {
             if (value == null) return NOTIFY
             return try {
                 valueOf(value)
-            } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "Unknown BlockingAction '$value', defaulting to NOTIFY", e)
+            } catch (e : IllegalArgumentException) {
+                Log.w(TAG , "Unknown BlockingAction '$value', defaulting to NOTIFY" , e)
                 NOTIFY
             }
         }
@@ -31,18 +31,18 @@ enum class BlockingAction {
 // could bypass validation via copy(number = ""). This is acceptable because
 // BlockedCall is only constructed in CallScreener.logBlockedCall and tests.
 @Entity(
-    tableName = "blocked_calls",
+    tableName = "blocked_calls" ,
     indices = [
-        Index(value = ["timestamp"]),
+        Index(value = ["timestamp"]) ,
         Index(value = ["number"])
     ]
 )
 data class BlockedCall(
     @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    val number: String,
-    val timestamp: Long,
-    val action: BlockingAction
+    val id : Long = 0 ,
+    val number : String ,
+    val timestamp : Long ,
+    val action : BlockingAction
 ) {
     init {
         require(number.isNotBlank()) { "number must not be blank" }

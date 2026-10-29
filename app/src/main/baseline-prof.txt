@@ -15,4 +15,5 @@ HSPLcom/example/callblocker/data/Converters;->**(**)**
 HSPLcom/example/callblocker/service/CallBlockerService;->**(**)**
 HSPLcom/example/callblocker/service/CallScreener;->**(**)**
 HSPLcom/example/callblocker/service/ContactsHelper;->**(**)**
+HSPLcom/example/callblocker/service/CallLogHelper;->**(**)**
 HSPLcom/example/callblocker/service/CallResponseSpec;->**(**)**

@@ -4,8 +4,10 @@
     public static int v(...);
 }
 
-# Keep enum names used by Room TypeConverters (stored as strings in DB)
+# Keep enum names used by Room TypeConverters and DataStore (stored as strings)
 -keepnames enum com.example.callblocker.data.BlockingAction
+-keepnames enum com.example.callblocker.data.BlockReason
+-keepnames enum com.example.callblocker.data.FilterMode
 
 # Keep enum names for diagnostic logging (not DB-persisted)
 -keepnames enum com.example.callblocker.service.VerificationStatus

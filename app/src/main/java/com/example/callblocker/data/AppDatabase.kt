@@ -11,11 +11,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.IOException
 
-@Database(entities = [BlockedCall::class] , version = 2 , exportSchema = false)
+@Database(
+    entities = [BlockedCall::class , ArcepRange::class] ,
+    version = 3 ,
+    exportSchema = false
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun blockedCallDao() : BlockedCallDao
+    abstract fun arcepRangeDao() : ArcepRangeDao
 
     companion object {
         private const val TAG = "CallBlocker"
@@ -38,6 +43,28 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // v3: added block reason column and ARCEP telemarketing ranges table
+        private val MIGRATION_2_3 = object : Migration(2 , 3) {
+            override fun migrate(db : SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `blocked_calls` ADD COLUMN `reason` TEXT NOT NULL DEFAULT 'UNKNOWN_CALLER'"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `arcep_ranges` (" +
+                            "`prefix` TEXT NOT NULL, " +
+                            "`rangeStart` TEXT NOT NULL, " +
+                            "`rangeEnd` TEXT NOT NULL, " +
+                            "`operatorCode` TEXT NOT NULL, " +
+                            "`territory` TEXT NOT NULL, " +
+                            "PRIMARY KEY(`prefix`))"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_arcep_ranges_rangeStart_rangeEnd` " +
+                            "ON `arcep_ranges` (`rangeStart`, `rangeEnd`)"
+                )
+            }
+        }
+
         fun getInstance(context : Context) : AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: buildDatabase(context.applicationContext).also { INSTANCE = it }
@@ -55,7 +82,7 @@ abstract class AppDatabase : RoomDatabase() {
                 DB_NAME
             )
                 .openHelperFactory(factory)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2 , MIGRATION_2_3)
                 // Blocked call history is non-critical data — if a future migration path
                 // is missing, rebuilding the DB is acceptable over crashing.
                 .fallbackToDestructiveMigration(dropAllTables = true)

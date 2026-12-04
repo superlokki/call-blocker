@@ -12,8 +12,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.callblocker.R
 import com.example.callblocker.data.AppDatabase
+import com.example.callblocker.data.ArcepRepository
+import com.example.callblocker.data.BlockReason
 import com.example.callblocker.data.BlockingAction
-import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
 import com.example.callblocker.hasPermission
 import kotlinx.coroutines.CancellationException
@@ -64,6 +65,7 @@ class CallBlockerService : CallScreeningService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
     private var screener : CallScreener? = null
+    private var arcepRepository : ArcepRepository? = null
     private val notificationManager by lazy { getSystemService(NotificationManager::class.java) }
     private val allowResponse by lazy { CallResponseSpec.allow().toCallResponse() }
 
@@ -73,10 +75,13 @@ class CallBlockerService : CallScreeningService() {
         createNotificationChannel()
         try {
             val settings = SettingsRepository(applicationContext)
+            // Initial value is null so processCall() awaits real persisted DataStore preferences
+            // instead of evaluating against hardcoded defaults on cold start.
             val cachedSettings = settings.screeningSettings
-                .stateIn(scope , SharingStarted.Eagerly , ScreeningSettings())
-            val dao = AppDatabase.getInstance(applicationContext).blockedCallDao()
-            screener = CallScreener(cachedSettings , dao)
+                .stateIn(scope , SharingStarted.Eagerly , null)
+            val db = AppDatabase.getInstance(applicationContext)
+            screener = CallScreener(cachedSettings , db.blockedCallDao())
+            arcepRepository = ArcepRepository(db.arcepRangeDao() , settings)
         } catch (e : Exception) {
             Log.e(
                 TAG ,
@@ -136,6 +141,7 @@ class CallBlockerService : CallScreeningService() {
         logDebug("===== Call.Details dump =====")
         logDebug("handle: ${callDetails.handle}")
         logDebug("handle.schemeSpecificPart: ${callDetails.handle?.schemeSpecificPart}")
+        logDebug("handlePresentation: ${callDetails.handlePresentation}")
         logDebug("callerNumberVerificationStatus: ${callDetails.callerNumberVerificationStatus}")
         logDebug("callDirection: ${callDetails.callDirection}")
         logDebug("accountHandle: ${callDetails.accountHandle}")
@@ -166,32 +172,47 @@ class CallBlockerService : CallScreeningService() {
     ) : CallResponse {
         dumpCallDetails(callDetails)
 
-        // Fast path: skip contacts query when blocking is disabled
-        if (! screener.isBlockingEnabled) {
+        // Await real persisted settings before deciding (prevents cold-start race condition)
+        val currentSettings = screener.awaitSettings()
+
+        // Fast path: skip contacts and ARCEP queries when blocking is disabled
+        if (! currentSettings.isBlockingEnabled) {
             logDebug("Blocking disabled, allowing call without contacts query")
             return allowResponse
         }
 
         val number = callDetails.handle?.schemeSpecificPart
+        val isContact = ContactsHelper.isContact(applicationContext , number)
+        val arcepMatch = if (! isContact) {
+            arcepRepository?.matchTelemarketing(number)
+        } else {
+            null
+        }
         val metadata = CallMetadata(
-            isContact = ContactsHelper.isContact(applicationContext , number) ,
+            isContact = isContact ,
             verificationStatus = VerificationStatus.fromConnectionStatus(
                 callDetails.callerNumberVerificationStatus
-            )
+            ) ,
+            isArcepTelemarketing = arcepMatch != null
         )
         logDebug(
             "Evaluation — isContact: ${metadata.isContact}, " +
-                    "verification: ${metadata.verificationStatus}"
+                    "arcep: ${metadata.isArcepTelemarketing} (op=${arcepMatch?.operatorCode}), " +
+                    "verification: ${metadata.verificationStatus}, " +
+                    "filterMode: ${currentSettings.filterMode}"
         )
 
-        return when (val decision = screener.evaluate(metadata)) {
+        return when (val decision = screener.evaluate(metadata , currentSettings)) {
             is ScreeningDecision.Allow -> {
                 logDebug("Screening result — allow")
                 allowResponse
             }
 
             is ScreeningDecision.Block -> {
-                logDebug("Screening result — block with action: ${decision.action}")
+                logDebug(
+                    "Screening result — block with action: ${decision.action}, " +
+                            "reason: ${decision.reason}"
+                )
 
                 try {
                     screener.logBlockedCall(
@@ -204,7 +225,10 @@ class CallBlockerService : CallScreeningService() {
 
                 if (decision.action == BlockingAction.NOTIFY) {
                     try {
-                        showNotification(number ?: getString(R.string.unknown_number))
+                        showNotification(
+                            number = number ?: getString(R.string.unknown_number) ,
+                            reason = decision.reason
+                        )
                     } catch (e : Exception) {
                         Log.e(TAG , "Failed to show notification: ${e.message}" , e)
                     }
@@ -285,8 +309,18 @@ class CallBlockerService : CallScreeningService() {
         }
     }
 
-    private fun showNotification(number : String) {
+    private fun showNotification(number : String , reason : BlockReason) {
         val manager = notificationManagerIfPermitted() ?: return
+        val notificationText = when (reason) {
+            BlockReason.ARCEP_TELEMARKETING ->
+                getString(R.string.notification_text_arcep , number)
+
+            BlockReason.SPOOFED_NUMBER ->
+                getString(R.string.notification_text_spoofed , number)
+
+            BlockReason.UNKNOWN_CALLER ->
+                getString(R.string.notification_text , number)
+        }
         val publicNotification = NotificationCompat.Builder(this , CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.notification_title))
@@ -296,7 +330,7 @@ class CallBlockerService : CallScreeningService() {
         val notification = NotificationCompat.Builder(this , CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(R.string.notification_text , number))
+            .setContentText(notificationText)
             .setPublicVersion(publicNotification)
             .setAutoCancel(true)
             .build()

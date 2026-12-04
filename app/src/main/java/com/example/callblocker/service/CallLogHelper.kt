@@ -49,6 +49,7 @@ object CallLogHelper {
         return try {
             val placeholders = numbers.joinToString(",") { "?" }
             val dateClause = if (minDateMillis != null) " AND ${CallLog.Calls.DATE} >= ?" else ""
+            val nonOutgoingClause = " AND ${CallLog.Calls.TYPE} != ${CallLog.Calls.OUTGOING_TYPE}"
             val selectionArgs = if (minDateMillis != null) {
                 (numbers + minDateMillis.toString()).toTypedArray()
             } else {
@@ -56,7 +57,7 @@ object CallLogHelper {
             }
             val exactDeleted = context.contentResolver.delete(
                 CallLog.Calls.CONTENT_URI ,
-                "${CallLog.Calls.NUMBER} IN ($placeholders)$dateClause" ,
+                "${CallLog.Calls.NUMBER} IN ($placeholders)$dateClause$nonOutgoingClause" ,
                 selectionArgs
             )
 
@@ -89,14 +90,16 @@ object CallLogHelper {
             )
             context.contentResolver.query(
                 filterUri ,
-                arrayOf(CallLog.Calls._ID , CallLog.Calls.DATE) ,
+                arrayOf(CallLog.Calls._ID , CallLog.Calls.DATE , CallLog.Calls.TYPE) ,
                 null ,
                 null ,
                 null
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val callDate = cursor.getLong(1)
-                    if (minDateMillis == null || callDate >= minDateMillis) {
+                    val callType = cursor.getInt(2)
+                    val matchesDate = minDateMillis == null || callDate >= minDateMillis
+                    if (matchesDate && callType != CallLog.Calls.OUTGOING_TYPE) {
                         idsToDelete.add(cursor.getString(0))
                     }
                 }

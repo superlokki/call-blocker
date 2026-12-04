@@ -11,11 +11,13 @@ class ScreeningSettingsTest {
         settings: ScreeningSettings,
         isBlockingEnabled: Boolean,
         blockingMode: BlockingAction,
-        allowVerifiedCalls: Boolean
+        allowVerifiedCalls: Boolean,
+        filterMode: FilterMode = FilterMode.ALL_UNKNOWN
     ) {
         assertEquals(isBlockingEnabled, settings.isBlockingEnabled)
         assertEquals(blockingMode, settings.blockingMode)
         assertEquals(allowVerifiedCalls, settings.allowVerifiedCalls)
+        assertEquals(filterMode, settings.filterMode)
     }
 
     @Test
@@ -55,11 +57,13 @@ class ScreeningSettingsTest {
             settings = ScreeningSettings(
                 isBlockingEnabled = false,
                 blockingMode = BlockingAction.VOICEMAIL,
-                allowVerifiedCalls = true
+                allowVerifiedCalls = true,
+                filterMode = FilterMode.ARCEP_AND_SUSPECTS
             ),
             isBlockingEnabled = false,
             blockingMode = BlockingAction.VOICEMAIL,
-            allowVerifiedCalls = true
+            allowVerifiedCalls = true,
+            filterMode = FilterMode.ARCEP_AND_SUSPECTS
         )
     }
 }

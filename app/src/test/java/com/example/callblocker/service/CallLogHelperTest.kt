@@ -132,6 +132,7 @@ class CallLogHelperTest {
         val cursor = mockk<android.database.Cursor>(relaxed = true)
         every { cursor.moveToNext() } returnsMany listOf(true, true, false)
         every { cursor.getString(0) } returnsMany listOf("101", "102")
+        every { cursor.getInt(2) } returns android.provider.CallLog.Calls.INCOMING_TYPE
         every { contentResolver.query(any(), any(), any(), any(), any()) } returns cursor
 
         val result = CallLogHelper.deleteNumbers(context, listOf("+33612345678"))
@@ -139,5 +140,62 @@ class CallLogHelperTest {
         assertEquals(2, result)
         verify { contentResolver.query(any(), any(), any(), any(), any()) }
         verify { contentResolver.delete(any(), match { "_id" in it.lowercase() }, any()) }
+    }
+
+    @Test
+    fun `exact delete selection excludes outgoing calls`() {
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG)
+        } returns PackageManager.PERMISSION_GRANTED
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG)
+        } returns PackageManager.PERMISSION_DENIED
+        every { contentResolver.delete(any(), any(), any()) } returns 1
+
+        CallLogHelper.deleteNumbers(context, listOf("+33612345678"))
+
+        verify {
+            contentResolver.delete(
+                any(),
+                match { it.contains("!= ${android.provider.CallLog.Calls.OUTGOING_TYPE}") },
+                any()
+            )
+        }
+    }
+
+    @Test
+    fun `normalized match skips outgoing call log entries`() {
+        every {
+            ContextCompat.checkSelfPermission(context, any())
+        } returns PackageManager.PERMISSION_GRANTED
+        every {
+            contentResolver.delete(any(), match { "number" in it.lowercase() }, any())
+        } returns 0
+        every {
+            contentResolver.delete(any(), match { "_id" in it.lowercase() }, any())
+        } returns 1
+
+        val cursor = mockk<android.database.Cursor>(relaxed = true)
+        every { cursor.moveToNext() } returnsMany listOf(true, true, false)
+        // Row 1 is OUTGOING_TYPE and must be skipped before reading _ID;
+        // only row 2 (MISSED_TYPE) should read _ID = "102".
+        every { cursor.getString(0) } returns "102"
+        every { cursor.getInt(2) } returnsMany listOf(
+            android.provider.CallLog.Calls.OUTGOING_TYPE,
+            android.provider.CallLog.Calls.MISSED_TYPE
+        )
+        every { contentResolver.query(any(), any(), any(), any(), any()) } returns cursor
+
+        val result = CallLogHelper.deleteNumbers(context, listOf("+33612345678"))
+
+        assertEquals(1, result)
+        verify(exactly = 1) { cursor.getString(0) }
+        verify {
+            contentResolver.delete(
+                any(),
+                match { "_id" in it.lowercase() },
+                match { it.contentEquals(arrayOf("102")) }
+            )
+        }
     }
 }

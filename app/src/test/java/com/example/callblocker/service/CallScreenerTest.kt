@@ -1,21 +1,28 @@
 package com.example.callblocker.service
 
+import com.example.callblocker.data.BlockReason
 import com.example.callblocker.data.BlockedCallDao
 import com.example.callblocker.data.BlockingAction
+import com.example.callblocker.data.FilterMode
 import com.example.callblocker.data.ScreeningSettings
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CallScreenerTest {
 
-    private val settingsFlow = MutableStateFlow(ScreeningSettings())
+    private val settingsFlow = MutableStateFlow<ScreeningSettings?>(ScreeningSettings())
     private val dao: BlockedCallDao = mockk()
     private lateinit var screener: CallScreener
 
@@ -23,12 +30,14 @@ class CallScreenerTest {
     private fun mockSettings(
         isBlockingEnabled: Boolean = true,
         blockingMode: BlockingAction = BlockingAction.NOTIFY,
-        allowVerifiedCalls: Boolean = false
+        allowVerifiedCalls: Boolean = false,
+        filterMode: FilterMode = FilterMode.ALL_UNKNOWN
     ) {
         settingsFlow.value = ScreeningSettings(
             isBlockingEnabled = isBlockingEnabled,
             blockingMode = blockingMode,
-            allowVerifiedCalls = allowVerifiedCalls
+            allowVerifiedCalls = allowVerifiedCalls,
+            filterMode = filterMode
         )
     }
 
@@ -37,22 +46,54 @@ class CallScreenerTest {
         screener = CallScreener(settingsFlow, dao)
     }
 
-    private fun assertAllows(metadata: CallMetadata) {
+    private suspend fun assertAllows(metadata: CallMetadata) {
         assertTrue(screener.evaluate(metadata) is ScreeningDecision.Allow)
     }
 
-    private fun assertBlockedWith(expectedAction: BlockingAction, metadata: CallMetadata) {
+    private suspend fun assertBlockedWith(
+        expectedAction: BlockingAction,
+        metadata: CallMetadata,
+        expectedReason: BlockReason = BlockReason.UNKNOWN_CALLER
+    ) {
         val result = screener.evaluate(metadata)
-        assertTrue(result is ScreeningDecision.Block)
-        assertEquals(expectedAction, (result as ScreeningDecision.Block).action)
+        assertTrue("Expected Block, got $result", result is ScreeningDecision.Block)
+        val block = result as ScreeningDecision.Block
+        assertEquals(expectedAction, block.action)
+        assertEquals(expectedReason, block.reason)
+    }
+
+    // --- Cold-start race condition fix ---
+
+    @Test
+    fun `awaitSettings suspends until persisted settings are emitted`(): Unit = runTest {
+        val coldFlow = MutableStateFlow<ScreeningSettings?>(null)
+        val coldScreener = CallScreener(coldFlow, dao)
+
+        val deferred = async { coldScreener.awaitSettings() }
+        advanceUntilIdle()
+        assertFalse("Should wait while settings are still loading", deferred.isCompleted)
+
+        val persisted = ScreeningSettings(
+            isBlockingEnabled = false,
+            blockingMode = BlockingAction.SILENT,
+            filterMode = FilterMode.ARCEP_AND_SUSPECTS
+        )
+        coldFlow.value = persisted
+        assertEquals(persisted, deferred.await())
     }
 
     // --- Core decision logic ---
 
     @Test
-    fun `blocking disabled allows any call`(): Unit = runTest {
+    fun `blocking disabled allows any call including ARCEP and spoofed`(): Unit = runTest {
         mockSettings(isBlockingEnabled = false)
-        assertAllows(CallMetadata(isContact = false))
+        assertAllows(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.FAILED,
+                isArcepTelemarketing = true
+            )
+        )
     }
 
     @Test
@@ -66,7 +107,8 @@ class CallScreenerTest {
         mockSettings(blockingMode = BlockingAction.NOTIFY)
         assertBlockedWith(
             expectedAction = BlockingAction.NOTIFY,
-            metadata = CallMetadata(isContact = false)
+            metadata = CallMetadata(isContact = false),
+            expectedReason = BlockReason.UNKNOWN_CALLER
         )
     }
 
@@ -78,15 +120,90 @@ class CallScreenerTest {
         }
     }
 
+    // --- ARCEP & STIR/SHAKEN priority ---
+
+    @Test
+    fun `ARCEP telemarketing call is blocked even when STIR-SHAKEN PASSED and allowVerified enabled`(): Unit =
+        runTest {
+            mockSettings(
+                allowVerifiedCalls = true,
+                filterMode = FilterMode.ALL_UNKNOWN,
+                blockingMode = BlockingAction.NOTIFY
+            )
+            assertBlockedWith(
+                expectedAction = BlockingAction.NOTIFY,
+                metadata = CallMetadata(
+                    isContact = false,
+                    verificationStatus = VerificationStatus.PASSED,
+                    isArcepTelemarketing = true
+                ),
+                expectedReason = BlockReason.ARCEP_TELEMARKETING
+            )
+        }
+
+    @Test
+    fun `ARCEP_AND_SUSPECTS mode allows normal unknown callers`(): Unit = runTest {
+        mockSettings(filterMode = FilterMode.ARCEP_AND_SUSPECTS)
+        assertAllows(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.NOT_VERIFIED,
+                isArcepTelemarketing = false
+            )
+        )
+        assertAllows(
+            CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.PASSED,
+                isArcepTelemarketing = false
+            )
+        )
+    }
+
+    @Test
+    fun `ARCEP_AND_SUSPECTS mode blocks ARCEP telemarketing calls`(): Unit = runTest {
+        mockSettings(
+            filterMode = FilterMode.ARCEP_AND_SUSPECTS,
+            blockingMode = BlockingAction.SILENT
+        )
+        assertBlockedWith(
+            expectedAction = BlockingAction.SILENT,
+            metadata = CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.PASSED,
+                isArcepTelemarketing = true
+            ),
+            expectedReason = BlockReason.ARCEP_TELEMARKETING
+        )
+    }
+
+    @Test
+    fun `ARCEP_AND_SUSPECTS mode blocks spoofed FAILED verification calls`(): Unit = runTest {
+        mockSettings(
+            filterMode = FilterMode.ARCEP_AND_SUSPECTS,
+            blockingMode = BlockingAction.VOICEMAIL
+        )
+        assertBlockedWith(
+            expectedAction = BlockingAction.VOICEMAIL,
+            metadata = CallMetadata(
+                isContact = false,
+                verificationStatus = VerificationStatus.FAILED,
+                isArcepTelemarketing = false
+            ),
+            expectedReason = BlockReason.SPOOFED_NUMBER
+        )
+    }
+
     // --- STIR/SHAKEN verification ---
 
     @Test
-    fun `verified call allowed when setting enabled`(): Unit = runTest {
+    fun `verified non-ARCEP call allowed when setting enabled`(): Unit = runTest {
         mockSettings(allowVerifiedCalls = true)
         assertAllows(
             CallMetadata(
                 isContact = false,
-                verificationStatus = VerificationStatus.PASSED
+                verificationStatus = VerificationStatus.PASSED,
+                isArcepTelemarketing = false
             )
         )
     }
@@ -96,46 +213,51 @@ class CallScreenerTest {
         mockSettings()
         assertBlockedWith(
             expectedAction = BlockingAction.NOTIFY,
-            CallMetadata(
+            metadata = CallMetadata(
                 isContact = false,
                 verificationStatus = VerificationStatus.PASSED
-            )
+            ),
+            expectedReason = BlockReason.UNKNOWN_CALLER
         )
     }
 
     @Test
-    fun `failed verification blocks call even when setting enabled`(): Unit = runTest {
+    fun `failed verification blocks call as spoofed even when setting enabled`(): Unit = runTest {
         mockSettings(allowVerifiedCalls = true, blockingMode = BlockingAction.SILENT)
         assertBlockedWith(
             expectedAction = BlockingAction.SILENT,
-            CallMetadata(
+            metadata = CallMetadata(
                 isContact = false,
                 verificationStatus = VerificationStatus.FAILED
-            )
+            ),
+            expectedReason = BlockReason.SPOOFED_NUMBER
         )
     }
 
     @Test
-    fun `not verified status blocks call even when setting enabled`(): Unit = runTest {
-        mockSettings(allowVerifiedCalls = true)
-        assertBlockedWith(
-            expectedAction = BlockingAction.NOTIFY,
-            CallMetadata(
-                isContact = false,
-                verificationStatus = VerificationStatus.NOT_VERIFIED
+    fun `not verified status blocks call in ALL_UNKNOWN mode even when setting enabled`(): Unit =
+        runTest {
+            mockSettings(allowVerifiedCalls = true)
+            assertBlockedWith(
+                expectedAction = BlockingAction.NOTIFY,
+                metadata = CallMetadata(
+                    isContact = false,
+                    verificationStatus = VerificationStatus.NOT_VERIFIED
+                ),
+                expectedReason = BlockReason.UNKNOWN_CALLER
             )
-        )
-    }
+        }
 
     // --- Priority and combinations ---
 
     @Test
-    fun `contact takes priority over verification status`(): Unit = runTest {
+    fun `contact takes priority over ARCEP and verification status`(): Unit = runTest {
         mockSettings()
         assertAllows(
             CallMetadata(
                 isContact = true,
-                verificationStatus = VerificationStatus.FAILED
+                verificationStatus = VerificationStatus.FAILED,
+                isArcepTelemarketing = true
             )
         )
     }
@@ -175,14 +297,19 @@ class CallScreenerTest {
     // --- Database logging ---
 
     @Test
-    fun `logBlockedCall inserts with correct number and action`(): Unit = runTest {
+    fun `logBlockedCall inserts with correct number, action, and reason`(): Unit = runTest {
         coEvery { dao.insert(any()) } returns Unit
 
-        screener.logBlockedCall("+33612345678", ScreeningDecision.Block(BlockingAction.SILENT))
+        screener.logBlockedCall(
+            "+33162123456",
+            ScreeningDecision.Block(BlockingAction.SILENT, BlockReason.ARCEP_TELEMARKETING)
+        )
 
         coVerify {
             dao.insert(match {
-                it.number == "+33612345678" && it.action == BlockingAction.SILENT
+                it.number == "+33162123456" &&
+                    it.action == BlockingAction.SILENT &&
+                    it.reason == BlockReason.ARCEP_TELEMARKETING
             })
         }
     }

@@ -2,23 +2,61 @@
     <string name="app_name" translatable="false">Call Blocker</string>
 
     <!-- Status card -->
-    <string name="blocking_active" translatable="false">Blocage actif</string>
-    <string name="blocking_inactive" translatable="false">Blocage inactif</string>
+    <string name="blocking_active" translatable="false">Protection active</string>
+    <string name="blocking_inactive" translatable="false">Protection en pause</string>
     <plurals name="blocked_count" translatable="false">
         <item quantity="zero">Aucun appel bloqué</item>
         <item quantity="one">%d appel bloqué</item>
         <item quantity="other">%d appels bloqués</item>
     </plurals>
+    <string name="home_settings_summary" translatable="false">%1$s • %2$s</string>
+
+    <!-- Settings navigation & sections -->
+    <string name="settings_title" translatable="false">Paramètres</string>
+    <string name="settings_section_filtering" translatable="false">Filtrage</string>
+    <string name="settings_section_system" translatable="false">Système et confidentialité</string>
 
     <!-- Mode card -->
-    <string name="blocking_mode_title" translatable="false">Mode de blocage</string>
+    <string name="blocking_mode_title" translatable="false">Action lors d\'un blocage</string>
     <string name="mode_silent" translatable="false">Silencieux</string>
     <string name="mode_notify" translatable="false">Notification</string>
     <string name="mode_voicemail" translatable="false">Messagerie</string>
 
+    <!-- Filter strategy card -->
+    <string name="filter_mode_title" translatable="false">Stratégie de filtrage</string>
+    <string name="filter_mode_short_all" translatable="false">Tous les inconnus</string>
+    <string name="filter_mode_all_unknown_desc" translatable="false">Bloque tout appelant hors contacts (démarchage ARCEP toujours bloqué).</string>
+    <string name="filter_mode_short_arcep" translatable="false">ARCEP &amp; usurpations</string>
+    <string name="filter_mode_arcep_suspects_desc" translatable="false">Laisse passer les inconnus normaux, bloque les préfixes ARCEP et appels usurpés.</string>
+
+    <!-- ARCEP card -->
+    <string name="arcep_card_title" translatable="false">Base de démarchage ARCEP</string>
+    <string name="arcep_builtin_status" translatable="false">17 préfixes officiels ARCEP actifs hors-ligne (métropole et outre-mer).</string>
+    <plurals name="arcep_synced_status" translatable="false">
+        <item quantity="one">%1$d tranche MAJNUM synchronisée le %2$s.</item>
+        <item quantity="other">%1$d tranches MAJNUM synchronisées le %2$s.</item>
+    </plurals>
+    <string name="arcep_not_synced_status" translatable="false">Synchronisation optionnelle depuis data.gouv.fr (MAJNUM.csv).</string>
+    <string name="arcep_sync_button" translatable="false">Mettre à jour (MAJNUM ARCEP)</string>
+    <string name="arcep_syncing" translatable="false">Synchronisation en cours…</string>
+    <plurals name="arcep_sync_success" translatable="false">
+        <item quantity="one">%d tranche ARCEP synchronisée</item>
+        <item quantity="other">%d tranches ARCEP synchronisées</item>
+    </plurals>
+
+    <!-- Call log cleanup -->
+    <string name="call_log_card_title" translatable="false">Nettoyage du journal d\'appels</string>
+    <string name="call_log_card_description" translatable="false">Autoriser pour masquer automatiquement les appels bloqués dans Téléphone.</string>
+    <string name="call_log_status_active" translatable="false">Activé — les appels bloqués sont masqués du journal système.</string>
+
+    <!-- Block reasons (compact badges) -->
+    <string name="reason_short_unknown" translatable="false">Inconnu</string>
+    <string name="reason_short_arcep" translatable="false">ARCEP</string>
+    <string name="reason_short_spoofed" translatable="false">Usurpé</string>
+
     <!-- History -->
     <string name="recent_blocked_calls" translatable="false">Appels bloqués récents</string>
-    <string name="clear_history" translatable="false">Vider l\'historique</string>
+    <string name="clear_history_short" translatable="false">Vider</string>
     <string name="action_notify" translatable="false">Notifié</string>
 
     <!-- Permissions -->
@@ -42,15 +80,17 @@
     <string name="onboarding_get_started" translatable="false">Commencer</string>
 
     <!-- Trust signals -->
-    <string name="trust_signals_title" translatable="false">Signaux de confiance</string>
-    <string name="trust_verified_label" translatable="false">Autoriser les appels vérifiés (STIR/SHAKEN)</string>
-    <string name="trust_verified_description" translatable="false">Les appels dont le numéro est authentifié par l\'opérateur ne seront pas bloqués.</string>
+    <string name="trust_verified_label" translatable="false">Appels vérifiés (STIR/SHAKEN)</string>
+    <string name="trust_verified_description" translatable="false">Les appels authentifiés par l\'opérateur passent, sauf les préfixes ARCEP.</string>
+    <string name="trust_verified_description_arcep_mode" translatable="false">Sans effet en mode ARCEP : les inconnus légitimes passent déjà.</string>
 
     <!-- Accessibility -->
-    <string name="cd_status_icon" translatable="false">Statut du blocage</string>
+    <string name="cd_status_icon" translatable="false">Statut de la protection</string>
     <string name="cd_blocked_call" translatable="false">Appel bloqué</string>
     <string name="cd_toggle_blocking" translatable="false">Activer ou désactiver le blocage</string>
     <string name="cd_toggle_verified" translatable="false">Autoriser les appels vérifiés</string>
+    <string name="cd_open_settings" translatable="false">Ouvrir les paramètres</string>
+    <string name="cd_navigate_back" translatable="false">Retour</string>
 
     <!-- Empty state -->
     <string name="empty_state_title" translatable="false">Aucun appel bloqué</string>
@@ -62,16 +102,19 @@
     <string name="error_call_log_permission" translatable="false">Autorisation Journal d\'appels refusée. L\'historique de l\'application est conservé pour réessayer.</string>
     <string name="error_role_unavailable" translatable="false">Le filtrage d\'appels n\'est pas disponible sur cet appareil</string>
     <string name="error_database" translatable="false">Erreur de lecture de la base de données</string>
+    <string name="error_arcep_sync" translatable="false">Impossible de télécharger la liste ARCEP. Vérifiez votre connexion Internet.</string>
 
     <!-- Privacy Policy -->
     <string name="privacy_policy" translatable="false">Politique de confidentialité</string>
-    <string name="privacy_policy_content" translatable="false">Dernière mise à jour : février 2026\n\nCallblocker est une application de blocage d\'appels qui fonctionne entièrement en local sur votre appareil.\n\nDonnées collectées\n• Numéros de téléphone des appels bloqués\n• Date et heure du blocage\n• Mode de blocage appliqué\n\nStockage et partage\n• Toutes les données sont stockées localement sur votre appareil (base de données chiffrée).\n• Aucune donnée n\'est envoyée à un serveur distant.\n• Aucune donnée n\'est partagée avec des tiers.\n• Aucun outil d\'analyse ou de suivi n\'est utilisé.\n\nPermissions utilisées\n• Lecture des contacts : pour identifier si un appelant fait partie de vos contacts.\n• Journal d\'appels : pour supprimer les appels bloqués du journal d\'appels système.\n• Notifications : pour vous informer lorsqu\'un appel est bloqué.\n• Filtrage d\'appels : pour intercepter et bloquer les appels indésirables.\n\nConservation des données\n• Les enregistrements d\'appels bloqués sont automatiquement supprimés après 90 jours.\n• Seuls les 200 appels les plus récents sont affichés dans l\'historique.\n\nVos droits\n• Vous pouvez supprimer l\'historique des appels bloqués à tout moment via le bouton « Vider l\'historique ».\n• Désinstaller l\'application supprime toutes les données associées.</string>
+    <string name="privacy_policy_content" translatable="false">Mise à jour : décembre 2026\n\nCall Blocker fonctionne localement sur votre appareil, sans suivi ni publicité.\n\n• Données locales : l\'historique des appels bloqués (numéro, date, mode et motif) reste sur votre téléphone dans une base chiffrée.\n• Zéro partage : aucun contact, appel ou numéro n\'est jamais envoyé sur Internet.\n• Synchro ARCEP (optionnelle) : télécharge uniquement le fichier public MAJNUM.csv (data.gouv.fr / arcep.fr) en HTTPS, à votre demande.\n• Permissions : Contacts (identifier vos proches), Filtrage (bloquer), Journal d\'appels (nettoyage), Notifications (alertes) et Internet (synchro ARCEP).\n• Conservation : suppression automatique après 90 jours, ou à tout moment via « Vider » et lors de la désinstallation.</string>
     <string name="ok" translatable="false">OK</string>
 
     <!-- Notifications -->
     <string name="notification_channel_name" translatable="false">Appels bloqués</string>
     <string name="notification_title" translatable="false">Appel bloqué</string>
     <string name="notification_text" translatable="false">Numéro : %s</string>
+    <string name="notification_text_arcep" translatable="false">Démarchage ARCEP : %s</string>
+    <string name="notification_text_spoofed" translatable="false">Appel usurpé suspecté : %s</string>
     <string name="notification_text_public" translatable="false">Un appel inconnu a été bloqué</string>
     <string name="unknown_number" translatable="false">Numéro inconnu</string>
     <string name="unknown_number_short" translatable="false">Inconnu</string>

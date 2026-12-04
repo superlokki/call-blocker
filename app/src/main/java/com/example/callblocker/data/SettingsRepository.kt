@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +19,8 @@ internal val Context.dataStore : DataStore<Preferences> by preferencesDataStore(
 data class ScreeningSettings(
     val isBlockingEnabled : Boolean = true ,
     val blockingMode : BlockingAction = BlockingAction.NOTIFY ,
-    val allowVerifiedCalls : Boolean = false
+    val allowVerifiedCalls : Boolean = false ,
+    val filterMode : FilterMode = FilterMode.ALL_UNKNOWN
 )
 
 class SettingsRepository(private val context : Context) {
@@ -30,8 +32,10 @@ class SettingsRepository(private val context : Context) {
     private object Keys {
         val BLOCKING_ENABLED = booleanPreferencesKey("blocking_enabled")
         val BLOCKING_MODE = stringPreferencesKey("blocking_mode")
+        val FILTER_MODE = stringPreferencesKey("filter_mode")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val ALLOW_VERIFIED = booleanPreferencesKey("allow_verified_calls")
+        val ARCEP_LAST_SYNC_MILLIS = longPreferencesKey("arcep_last_sync_millis")
     }
 
     /**
@@ -54,12 +58,17 @@ class SettingsRepository(private val context : Context) {
             ScreeningSettings(
                 isBlockingEnabled = prefs[Keys.BLOCKING_ENABLED] ?: true ,
                 blockingMode = BlockingAction.parseOrDefault(prefs[Keys.BLOCKING_MODE]) ,
-                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false
+                allowVerifiedCalls = prefs[Keys.ALLOW_VERIFIED] ?: false ,
+                filterMode = FilterMode.parseOrDefault(prefs[Keys.FILTER_MODE])
             )
         }
 
     val onboardingCompleted : Flow<Boolean> = preferencesFlow(false) { prefs ->
         prefs[Keys.ONBOARDING_COMPLETED] ?: false
+    }
+
+    val arcepLastSyncMillis : Flow<Long?> = preferencesFlow(null) { prefs ->
+        prefs[Keys.ARCEP_LAST_SYNC_MILLIS]
     }
 
     suspend fun setOnboardingCompleted() : Unit = updatePreference {
@@ -74,8 +83,16 @@ class SettingsRepository(private val context : Context) {
         this[Keys.BLOCKING_MODE] = mode.name
     }
 
+    suspend fun setFilterMode(mode : FilterMode) : Unit = updatePreference {
+        this[Keys.FILTER_MODE] = mode.name
+    }
+
     suspend fun setAllowVerifiedCalls(allowed : Boolean) : Unit = updatePreference {
         this[Keys.ALLOW_VERIFIED] = allowed
+    }
+
+    suspend fun setArcepLastSyncMillis(timestampMillis : Long) : Unit = updatePreference {
+        this[Keys.ARCEP_LAST_SYNC_MILLIS] = timestampMillis
     }
 
     private suspend fun updatePreference(update : MutablePreferences.() -> Unit) {

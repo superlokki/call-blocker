@@ -47,7 +47,11 @@ data class CallResponseSpec private constructor(
             // but the phone never rings locally.
             rejectCall = mode == BlockingAction.VOICEMAIL ,
             skipCallLog = true ,
-            skipNotification = mode == BlockingAction.SILENT ,
+            // SILENT: suppress all notifications.
+            // NOTIFY: suppress the system "missed call" notification so the user does not
+            // receive a duplicate alongside Call Blocker's own notification.
+            // VOICEMAIL: let system/voicemail notifications behave normally.
+            skipNotification = mode != BlockingAction.VOICEMAIL ,
             silenceCall = false
         )
     }

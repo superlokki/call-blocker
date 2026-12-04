@@ -44,7 +44,7 @@ class CallResponseSpecTest {
     fun `reject returns expected flags for each blocking mode`() {
         val expectedByMode = mapOf(
             BlockingAction.SILENT to ExpectedResponse(true, false, true, true, false),
-            BlockingAction.NOTIFY to ExpectedResponse(true, false, true, false, false),
+            BlockingAction.NOTIFY to ExpectedResponse(true, false, true, true, false),
             BlockingAction.VOICEMAIL to ExpectedResponse(true, true, true, false, false)
         )
 
@@ -86,12 +86,12 @@ class CallResponseSpecTest {
     }
 
     @Test
-    fun `only SILENT mode skips notification`() {
+    fun `SILENT and NOTIFY modes skip system notification while VOICEMAIL does not`() {
         BlockingAction.entries.forEach { mode ->
             val spec = CallResponseSpec.reject(mode)
             assertEquals(
                 "$mode skipNotification mismatch",
-                mode == BlockingAction.SILENT,
+                mode != BlockingAction.VOICEMAIL,
                 spec.skipNotification
             )
         }

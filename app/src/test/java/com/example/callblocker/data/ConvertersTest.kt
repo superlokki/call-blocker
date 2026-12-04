@@ -38,4 +38,21 @@ class ConvertersTest {
             assertEquals(expectedAction, converters.toBlockingAction(value))
         }
     }
+
+    @Test
+    fun `round-trip preserves all BlockReason values`() {
+        BlockReason.entries.forEach { reason ->
+            val serialized = converters.fromBlockReason(reason)
+            val deserialized = converters.toBlockReason(serialized)
+            assertEquals(reason, deserialized)
+        }
+    }
+
+    @Test
+    fun `toBlockReason falls back to UNKNOWN_CALLER on invalid values`() {
+        assertEquals(BlockReason.ARCEP_TELEMARKETING, converters.toBlockReason("ARCEP_TELEMARKETING"))
+        assertEquals(BlockReason.SPOOFED_NUMBER, converters.toBlockReason("SPOOFED_NUMBER"))
+        assertEquals(BlockReason.UNKNOWN_CALLER, converters.toBlockReason("UNKNOWN_VALUE"))
+        assertEquals(BlockReason.UNKNOWN_CALLER, converters.toBlockReason(""))
+    }
 }

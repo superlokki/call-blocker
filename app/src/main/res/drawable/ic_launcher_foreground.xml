@@ -1,29 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Shield shape -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,27
-            C54,27 34,33 34,33
-            L34,53
-            C34,69 54,81 54,81
-            C54,81 74,69 74,53
-            L74,33
-            C74,33 54,27 54,27Z" />
+    <!-- Smooth Material 3 Expressive shield with luminous Android 17 Google Blue gradient -->
+    <path android:pathData="M 54.0,27.45 C 55.44,27.45 56.88,27.72 58.23,28.26 L 72.9,33.84 C 75.15,34.74 76.5,36.9 76.5,39.33 L 76.5,51.48 C 76.5,64.98 67.05,75.24 56.34,79.74 C 54.81,80.37 53.19,80.37 51.66,79.74 C 40.95,75.24 31.5,64.98 31.5,51.48 L 31.5,39.33 C 31.5,36.9 32.85,34.74 35.1,33.84 L 49.77,28.26 C 51.12,27.72 52.56,27.45 54.0,27.45 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="77"
+                android:endY="80"
+                android:startX="30"
+                android:startY="28"
+                android:type="linear">
+                <item
+                    android:color="#FF6FC2FF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF3B86FF"
+                    android:offset="0.32" />
+                <item
+                    android:color="#FF1A73E8"
+                    android:offset="0.68" />
+                <item
+                    android:color="#FF0B57D0"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Google Material Design phone icon (scaled and centered) -->
-    <group
-        android:translateX="36"
-        android:translateY="33"
-        android:scaleX="1.4"
-        android:scaleY="1.4">
+    <!-- Soft upper-left radial bloom for layered Google icon depth -->
+    <path android:pathData="M 54.0,27.45 C 55.44,27.45 56.88,27.72 58.23,28.26 L 72.9,33.84 C 75.15,34.74 76.5,36.9 76.5,39.33 L 76.5,51.48 C 76.5,64.98 67.05,75.24 56.34,79.74 C 54.81,80.37 53.19,80.37 51.66,79.74 C 40.95,75.24 31.5,64.98 31.5,51.48 L 31.5,39.33 C 31.5,36.9 32.85,34.74 35.1,33.84 L 49.77,28.26 C 51.12,27.72 52.56,27.45 54.0,27.45 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="38"
+                android:centerY="33"
+                android:gradientRadius="36"
+                android:type="radial">
+                <item
+                    android:color="#6BB8E4FF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#1A6FC2FF"
+                    android:offset="0.55" />
+                <item
+                    android:color="#001A73E8"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle handset elevation shadow -->
+    <group android:translateY="0.9">
         <path
-            android:fillColor="#1B6EF3"
-            android:pathData="M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24c1.12,0.37 2.33,0.57 3.57,0.57c0.55,0 1,0.45 1,1v3.5c0,0.55 -0.45,1 -1,1c-9.39,0 -17,-7.61 -17,-17c0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1c0,1.25 0.2,2.45 0.57,3.57c0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z" />
+            android:fillColor="#29083882"
+            android:pathData="M 47.48,49.87 C 49.4,53.58 52.22,56.4 55.93,58.32 L 58.36,55.89 C 58.96,55.29 59.83,55.08 60.63,55.34 C 61.85,55.73 63.16,55.95 64.44,55.98 C 65.53,56.0 66.36,56.87 66.36,57.97 L 66.36,61.39 C 66.36,62.71 65.28,63.76 63.95,63.73 C 51.79,63.44 42.36,54.01 42.07,41.85 C 42.04,40.52 43.09,39.44 44.41,39.44 L 47.83,39.44 C 48.93,39.44 49.8,40.27 49.82,41.36 C 49.85,42.64 50.07,43.95 50.46,45.17 C 50.72,45.97 50.51,46.84 49.91,47.44 L 47.48,49.87 Z" />
     </group>
 
+    <!-- Plump Material 3 Rounded Google Phone handset -->
+    <path android:pathData="M 47.48,49.87 C 49.4,53.58 52.22,56.4 55.93,58.32 L 58.36,55.89 C 58.96,55.29 59.83,55.08 60.63,55.34 C 61.85,55.73 63.16,55.95 64.44,55.98 C 65.53,56.0 66.36,56.87 66.36,57.97 L 66.36,61.39 C 66.36,62.71 65.28,63.76 63.95,63.73 C 51.79,63.44 42.36,54.01 42.07,41.85 C 42.04,40.52 43.09,39.44 44.41,39.44 L 47.83,39.44 C 48.93,39.44 49.8,40.27 49.82,41.36 C 49.85,42.64 50.07,43.95 50.46,45.17 C 50.72,45.97 50.51,46.84 49.91,47.44 L 47.48,49.87 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="66"
+                android:endY="64"
+                android:startX="42"
+                android:startY="39"
+                android:type="linear">
+                <item
+                    android:color="#FFFFFFFF"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FFEBF3FF"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

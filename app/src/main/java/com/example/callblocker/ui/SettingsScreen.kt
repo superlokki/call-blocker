@@ -19,9 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,14 +65,12 @@ internal fun SettingsScreen(
     arcepSyncedCount : Int ,
     arcepLastSyncMillis : Long? ,
     isSyncingArcep : Boolean ,
-    callLogGranted : Boolean ,
     snackbarHostState : SnackbarHostState ,
     onBack : () -> Unit ,
     onFilterModeSelected : (FilterMode) -> Unit ,
     onBlockingModeSelected : (BlockingAction) -> Unit ,
     onAllowVerifiedChanged : (Boolean) -> Unit ,
     onSyncArcep : () -> Unit ,
-    onRequestCallLogPermission : () -> Unit ,
     onOpenPrivacyPolicy : () -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -166,26 +161,17 @@ internal fun SettingsScreen(
                 )
             }
 
-            // --- Section 3: System & Privacy ---
+            // --- Section 3: Privacy ---
             item(key = "section_system") {
                 Spacer(Modifier.height(20.dp))
-                ExpressiveSectionHeader(title = stringResource(R.string.settings_section_system))
-            }
-
-            item(key = "setting_call_log") {
-                CallLogCleanupGroupItem(
-                    granted = callLogGranted ,
-                    onRequestPermission = onRequestCallLogPermission ,
-                    index = 0 ,
-                    count = 2
-                )
+                ExpressiveSectionHeader(title = stringResource(R.string.settings_section_privacy))
             }
 
             item(key = "setting_privacy") {
                 PrivacyPolicyGroupItem(
                     onClick = onOpenPrivacyPolicy ,
-                    index = 1 ,
-                    count = 2
+                    index = 0 ,
+                    count = 1
                 )
             }
 
@@ -417,18 +403,14 @@ private fun ArcepDatabaseCard(
                 ) {
                     Text(
                         text = stringResource(R.string.arcep_builtin_status) ,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyLarge ,
+                        fontWeight = FontWeight.Medium
                     )
                     val syncStatusText = if (syncedCount > 0 && lastSyncMillis != null) {
                         val formattedDate = Instant.ofEpochMilli(lastSyncMillis)
                             .atZone(ZoneId.systemDefault())
                             .format(appDateTimeFormatter)
-                        pluralStringResource(
-                            R.plurals.arcep_synced_status ,
-                            syncedCount ,
-                            syncedCount ,
-                            formattedDate
-                        )
+                        stringResource(R.string.arcep_synced_status , formattedDate)
                     } else {
                         stringResource(R.string.arcep_not_synced_status)
                     }
@@ -456,83 +438,6 @@ private fun ArcepDatabaseCard(
                 } else {
                     Text(stringResource(R.string.arcep_sync_button))
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CallLogCleanupGroupItem(
-    granted : Boolean ,
-    onRequestPermission : () -> Unit ,
-    index : Int ,
-    count : Int
-) {
-    val shape = segmentedListItemShape(index , count)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .then(
-                if (! granted) Modifier.clickable(onClick = onRequestPermission)
-                else Modifier
-            ) ,
-        shape = shape ,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp) ,
-            horizontalArrangement = Arrangement.spacedBy(14.dp) ,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest) ,
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CleaningServices ,
-                    contentDescription = null ,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant ,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f) ,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.call_log_card_title) ,
-                    style = MaterialTheme.typography.bodyLarge ,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = stringResource(
-                        if (granted) R.string.call_log_status_active
-                        else R.string.call_log_card_description
-                    ) ,
-                    style = MaterialTheme.typography.bodySmall ,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (granted) {
-                Icon(
-                    imageVector = Icons.Outlined.CheckCircle ,
-                    contentDescription = null ,
-                    tint = MaterialTheme.colorScheme.primary ,
-                    modifier = Modifier.size(22.dp)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight ,
-                    contentDescription = null ,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant ,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
     }

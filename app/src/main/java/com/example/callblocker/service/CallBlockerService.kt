@@ -23,7 +23,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,16 +42,6 @@ class CallBlockerService : CallScreeningService() {
 
         // Fixed ID so init failure notifications replace each other on service recreation
         private const val INIT_FAILURE_NOTIFICATION_ID = Int.MAX_VALUE
-
-        private val CALL_LOG_CLEANUP_DELAYS_MS = longArrayOf(1_000L , 3_000L , 8_000L)
-
-        // Separate scope for post-screening call log cleanup so delayed retries survive
-        // Telecom unbinding and destroying CallBlockerService right after respondToCall().
-        private val cleanupScope = CoroutineScope(
-            SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _ , throwable ->
-                Log.e(TAG , "Unhandled exception in call log cleanup" , throwable)
-            }
-        )
     }
 
     private val exceptionHandler = CoroutineExceptionHandler { _ , throwable ->
@@ -234,36 +223,7 @@ class CallBlockerService : CallScreeningService() {
                     }
                 }
 
-                scheduleSystemCallLogCleanup(number , System.currentTimeMillis())
                 CallResponseSpec.reject(decision.action).toCallResponse()
-            }
-        }
-    }
-
-    private fun scheduleSystemCallLogCleanup(number : String? , blockedAtMillis : Long) {
-        if (number.isNullOrBlank()) return
-
-        val appContext = applicationContext
-        cleanupScope.launch {
-            if (! CallLogHelper.hasCallLogPermissions(appContext)) {
-                Log.w(
-                    TAG ,
-                    "Call log permissions not granted, cannot clean blocked call from Phone"
-                )
-                return@launch
-            }
-
-            for (delayMs in CALL_LOG_CLEANUP_DELAYS_MS) {
-                delay(delayMs.milliseconds)
-                val deleted = CallLogHelper.deleteRecentNumber(
-                    context = appContext ,
-                    number = number ,
-                    blockedAtMillis = blockedAtMillis
-                )
-                if (deleted > 0) {
-                    logDebug("Deleted $deleted recent blocked entries from system call log")
-                    return@launch
-                }
             }
         }
     }
@@ -322,13 +282,13 @@ class CallBlockerService : CallScreeningService() {
                 getString(R.string.notification_text , number)
         }
         val publicNotification = NotificationCompat.Builder(this , CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification_shield)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_text_public))
             .build()
 
         val notification = NotificationCompat.Builder(this , CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification_shield)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(notificationText)
             .setPublicVersion(publicNotification)
@@ -343,7 +303,7 @@ class CallBlockerService : CallScreeningService() {
         try {
             val manager = notificationManagerIfPermitted() ?: return
             val notification = NotificationCompat.Builder(this , CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notification_shield)
                 .setContentTitle(getString(R.string.notification_init_failure_title))
                 .setContentText(getString(R.string.notification_init_failure_text))
                 .setAutoCancel(true)

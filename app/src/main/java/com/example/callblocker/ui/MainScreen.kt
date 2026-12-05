@@ -122,9 +122,6 @@ fun MainScreen(
     var notificationsGranted by remember {
         mutableStateOf(hasNotificationsPermission(context))
     }
-    var callLogGranted by remember {
-        mutableStateOf(hasCallLogPermissions(context))
-    }
     var permanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
     // Role state
@@ -138,17 +135,10 @@ fun MainScreen(
             android.Manifest.permission.POST_NOTIFICATIONS
         )
     }
-    val callLogPermissions = remember {
-        arrayOf(
-            android.Manifest.permission.READ_CALL_LOG ,
-            android.Manifest.permission.WRITE_CALL_LOG
-        )
-    }
 
     fun refreshAccessState() {
         contactsGranted = hasContactsPermission(context)
         notificationsGranted = hasNotificationsPermission(context)
-        callLogGranted = hasCallLogPermissions(context)
         roleHeld = roleManager?.isRoleHeld(RoleManager.ROLE_CALL_SCREENING) == true
         if (contactsGranted && notificationsGranted) permanentlyDenied = false
     }
@@ -177,22 +167,6 @@ fun MainScreen(
 
         contactsGranted = updatedContactsGranted
         notificationsGranted = updatedNotificationsGranted
-    }
-
-    val callLogPermissionDeniedMsg = stringResource(R.string.error_call_log_permission)
-    var clearAfterCallLogGrant by remember { mutableStateOf(false) }
-    val callLogPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        val granted = hasCallLogPermissions(context)
-        callLogGranted = granted
-        val shouldClear = clearAfterCallLogGrant
-        clearAfterCallLogGrant = false
-        if (granted) {
-            if (shouldClear) viewModel.clearHistory()
-        } else if (shouldClear) {
-            viewModel.reportError(callLogPermissionDeniedMsg)
-        }
     }
 
     val roleLauncher = rememberLauncherForActivityResult(
@@ -254,17 +228,12 @@ fun MainScreen(
                 arcepSyncedCount = arcepSyncedCount ,
                 arcepLastSyncMillis = arcepLastSyncMillis ,
                 isSyncingArcep = isSyncingArcep ,
-                callLogGranted = callLogGranted ,
                 snackbarHostState = snackbarHostState ,
                 onBack = { showSettings = false } ,
                 onFilterModeSelected = viewModel::setFilterMode ,
                 onBlockingModeSelected = viewModel::setBlockingMode ,
                 onAllowVerifiedChanged = viewModel::setAllowVerifiedCalls ,
                 onSyncArcep = viewModel::syncArcepRanges ,
-                onRequestCallLogPermission = {
-                    clearAfterCallLogGrant = false
-                    callLogPermissionLauncher.launch(callLogPermissions)
-                } ,
                 onOpenPrivacyPolicy = { showPrivacyPolicy = true }
             )
         } else {
@@ -295,14 +264,7 @@ fun MainScreen(
                         viewModel.reportError(roleUnavailableMsg)
                     }
                 } ,
-                onClearHistory = {
-                    if (hasCallLogPermissions(context)) {
-                        viewModel.clearHistory()
-                    } else {
-                        clearAfterCallLogGrant = true
-                        callLogPermissionLauncher.launch(callLogPermissions)
-                    }
-                }
+                onClearHistory = viewModel::clearHistory
             )
         }
     }
@@ -912,10 +874,6 @@ private fun hasNotificationsPermission(
     context : Context
 ) : Boolean =
     context.hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-
-private fun hasCallLogPermissions(context : Context) : Boolean =
-    context.hasPermission(android.Manifest.permission.READ_CALL_LOG) &&
-            context.hasPermission(android.Manifest.permission.WRITE_CALL_LOG)
 
 private fun Activity.isPermissionPermanentlyDenied(
     permission : String ,

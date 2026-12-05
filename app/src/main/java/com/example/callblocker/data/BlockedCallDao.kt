@@ -18,12 +18,6 @@ interface BlockedCallDao {
     @Query("SELECT COUNT(*) FROM blocked_calls")
     fun getCount() : Flow<Int>
 
-    /**
-     * Returns up to 1000 distinct blocked numbers for best-effort system call log cleanup.
-     */
-    @Query("SELECT DISTINCT number FROM blocked_calls LIMIT 1000")
-    suspend fun getAllNumbers() : List<String>
-
     @Query("DELETE FROM blocked_calls")
     suspend fun deleteAll()
 

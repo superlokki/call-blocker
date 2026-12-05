@@ -13,7 +13,6 @@ import com.example.callblocker.data.BlockingAction
 import com.example.callblocker.data.FilterMode
 import com.example.callblocker.data.ScreeningSettings
 import com.example.callblocker.data.SettingsRepository
-import com.example.callblocker.service.CallLogHelper
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.days
 
 class MainViewModel @JvmOverloads constructor(
@@ -148,20 +146,7 @@ class MainViewModel @JvmOverloads constructor(
         logMessage = "Failed to clear history" ,
         errorResId = R.string.error_clear
     ) {
-        val numbers = dao.getAllNumbers()
-        if (numbers.isNotEmpty() && ! CallLogHelper.hasCallLogPermissions(app)) {
-            Log.w(TAG , "Call log permissions not granted, keeping app history for retry")
-            _errorEvent.emit(app.getString(R.string.error_call_log_permission))
-        } else {
-            dao.deleteAll()
-            try {
-                withContext(ioDispatcher) {
-                    CallLogHelper.deleteNumbers(app , numbers)
-                }
-            } catch (e : Exception) {
-                Log.w(TAG , "System call log cleanup failed (non-critical)" , e)
-            }
-        }
+        dao.deleteAll()
     }
 
     fun reportError(message : String) {

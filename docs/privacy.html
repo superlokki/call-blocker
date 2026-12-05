@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Politique de confidentialité — Call Blocker</title>
+  <meta name="description" content="Politique de confidentialité de l'application Android Call Blocker (com.superlokki.callblocker).">
+  <style>
+    :root {
+      --bg: #f8faff;
+      --surface: #ffffff;
+      --text: #0b1f44;
+      --text-muted: #465878;
+      --primary: #1a73e8;
+      --border: rgba(26, 115, 232, 0.14);
+      --shadow: 0 12px 32px rgba(11, 87, 208, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111318;
+        --surface: #1b1f27;
+        --text: #e2e8f5;
+        --text-muted: #a6b2c9;
+        --primary: #8ab4f8;
+        --border: rgba(138, 180, 248, 0.16);
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 18px;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+    }
+
+    .back:hover { text-decoration: underline; }
+
+    article {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 36px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.6rem, 4vw, 2.1rem);
+      letter-spacing: -0.02em;
+    }
+
+    .meta {
+      margin: 0 0 24px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    ul {
+      padding-left: 20px;
+      margin: 18px 0 0;
+    }
+
+    li {
+      margin-bottom: 14px;
+    }
+
+    strong {
+      color: var(--text);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← Retour à Call Blocker</a>
+
+    <article>
+      <h1>Politique de confidentialité</h1>
+      <p class="meta">Application <strong>Call Blocker</strong> (<code>com.superlokki.callblocker</code>) · Mise à jour : décembre 2026</p>
+
+      <p>Call Blocker fonctionne localement sur votre appareil, sans suivi ni publicité.</p>
+
+      <ul>
+        <li>
+          <strong>Données locales :</strong> l'historique des appels bloqués (numéro, date, mode et motif) reste uniquement sur votre téléphone dans une base de données chiffrée (SQLCipher + Android Keystore).
+        </li>
+        <li>
+          <strong>Zéro partage :</strong> aucun contact, appel ou numéro de téléphone n'est jamais envoyé sur Internet ni partagé avec des tiers.
+        </li>
+        <li>
+          <strong>Synchronisation ARCEP (optionnelle) :</strong> la mise à jour manuelle télécharge uniquement le fichier public <code>MAJNUM.csv</code> (<code>data.gouv.fr</code> / <code>arcep.fr</code>) en HTTPS, à votre demande.
+        </li>
+        <li>
+          <strong>Permissions utilisées :</strong> Contacts (identifier vos proches pour ne jamais les bloquer), Filtrage d'appels (bloquer les appels indésirables), Notifications (alertes locales) et Internet (synchronisation manuelle ARCEP).
+        </li>
+        <li>
+          <strong>Conservation et suppression :</strong> purge automatique après 90 jours, effacement manuel à tout moment via le bouton « Vider », ou suppression complète lors de la désinstallation de l'application.
+        </li>
+      </ul>
+    </article>
+
+    <footer>
+      <p>Développeur : <strong>superlokki</strong></p>
+    </footer>
+  </main>
+</body>
+</html>

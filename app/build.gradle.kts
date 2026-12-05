@@ -31,8 +31,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.supernono.callblocker"
-        minSdk = 35
+        applicationId = "com.superlokki.callblocker"
+        minSdk = 33
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

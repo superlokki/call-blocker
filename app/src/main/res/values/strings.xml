@@ -14,7 +14,7 @@
     <!-- Settings navigation & sections -->
     <string name="settings_title" translatable="false">Paramètres</string>
     <string name="settings_section_filtering" translatable="false">Filtrage</string>
-    <string name="settings_section_system" translatable="false">Système et confidentialité</string>
+    <string name="settings_section_privacy" translatable="false">À propos</string>
 
     <!-- Mode card -->
     <string name="blocking_mode_title" translatable="false">Action lors d\'un blocage</string>
@@ -25,29 +25,21 @@
     <!-- Filter strategy card -->
     <string name="filter_mode_title" translatable="false">Stratégie de filtrage</string>
     <string name="filter_mode_short_all" translatable="false">Tous les inconnus</string>
-    <string name="filter_mode_all_unknown_desc" translatable="false">Bloque tout appelant hors contacts (démarchage ARCEP toujours bloqué).</string>
+    <string name="filter_mode_all_unknown_desc" translatable="false">Bloque tous les appels hors contacts.</string>
     <string name="filter_mode_short_arcep" translatable="false">ARCEP &amp; usurpations</string>
-    <string name="filter_mode_arcep_suspects_desc" translatable="false">Laisse passer les inconnus normaux, bloque les préfixes ARCEP et appels usurpés.</string>
+    <string name="filter_mode_arcep_suspects_desc" translatable="false">Bloque uniquement les appels ARCEP et usurpés.</string>
 
     <!-- ARCEP card -->
     <string name="arcep_card_title" translatable="false">Base de démarchage ARCEP</string>
-    <string name="arcep_builtin_status" translatable="false">17 préfixes officiels ARCEP actifs hors-ligne (métropole et outre-mer).</string>
-    <plurals name="arcep_synced_status" translatable="false">
-        <item quantity="one">%1$d tranche MAJNUM synchronisée le %2$s.</item>
-        <item quantity="other">%1$d tranches MAJNUM synchronisées le %2$s.</item>
-    </plurals>
-    <string name="arcep_not_synced_status" translatable="false">Synchronisation optionnelle depuis data.gouv.fr (MAJNUM.csv).</string>
-    <string name="arcep_sync_button" translatable="false">Mettre à jour (MAJNUM ARCEP)</string>
-    <string name="arcep_syncing" translatable="false">Synchronisation en cours…</string>
+    <string name="arcep_builtin_status" translatable="false">Liste hors-ligne active</string>
+    <string name="arcep_synced_status" translatable="false">Mise à jour : %s</string>
+    <string name="arcep_not_synced_status" translatable="false">Non synchronisée</string>
+    <string name="arcep_sync_button" translatable="false">Mettre à jour</string>
+    <string name="arcep_syncing" translatable="false">Mise à jour…</string>
     <plurals name="arcep_sync_success" translatable="false">
         <item quantity="one">%d tranche ARCEP synchronisée</item>
         <item quantity="other">%d tranches ARCEP synchronisées</item>
     </plurals>
-
-    <!-- Call log cleanup -->
-    <string name="call_log_card_title" translatable="false">Nettoyage du journal d\'appels</string>
-    <string name="call_log_card_description" translatable="false">Autoriser pour masquer automatiquement les appels bloqués dans Téléphone.</string>
-    <string name="call_log_status_active" translatable="false">Activé — les appels bloqués sont masqués du journal système.</string>
 
     <!-- Block reasons (compact badges) -->
     <string name="reason_short_unknown" translatable="false">Inconnu</string>
@@ -80,9 +72,9 @@
     <string name="onboarding_get_started" translatable="false">Commencer</string>
 
     <!-- Trust signals -->
-    <string name="trust_verified_label" translatable="false">Appels vérifiés (STIR/SHAKEN)</string>
-    <string name="trust_verified_description" translatable="false">Les appels authentifiés par l\'opérateur passent, sauf les préfixes ARCEP.</string>
-    <string name="trust_verified_description_arcep_mode" translatable="false">Sans effet en mode ARCEP : les inconnus légitimes passent déjà.</string>
+    <string name="trust_verified_label" translatable="false">Appels vérifiés</string>
+    <string name="trust_verified_description" translatable="false">Autorise les appels STIR/SHAKEN (hors ARCEP).</string>
+    <string name="trust_verified_description_arcep_mode" translatable="false">Sans effet en mode ARCEP.</string>
 
     <!-- Accessibility -->
     <string name="cd_status_icon" translatable="false">Statut de la protection</string>
@@ -99,14 +91,13 @@
     <!-- Errors -->
     <string name="error_save" translatable="false">Erreur lors de la sauvegarde</string>
     <string name="error_clear" translatable="false">Erreur lors de la suppression</string>
-    <string name="error_call_log_permission" translatable="false">Autorisation Journal d\'appels refusée. L\'historique de l\'application est conservé pour réessayer.</string>
     <string name="error_role_unavailable" translatable="false">Le filtrage d\'appels n\'est pas disponible sur cet appareil</string>
     <string name="error_database" translatable="false">Erreur de lecture de la base de données</string>
     <string name="error_arcep_sync" translatable="false">Impossible de télécharger la liste ARCEP. Vérifiez votre connexion Internet.</string>
 
     <!-- Privacy Policy -->
     <string name="privacy_policy" translatable="false">Politique de confidentialité</string>
-    <string name="privacy_policy_content" translatable="false">Mise à jour : décembre 2026\n\nCall Blocker fonctionne localement sur votre appareil, sans suivi ni publicité.\n\n• Données locales : l\'historique des appels bloqués (numéro, date, mode et motif) reste sur votre téléphone dans une base chiffrée.\n• Zéro partage : aucun contact, appel ou numéro n\'est jamais envoyé sur Internet.\n• Synchro ARCEP (optionnelle) : télécharge uniquement le fichier public MAJNUM.csv (data.gouv.fr / arcep.fr) en HTTPS, à votre demande.\n• Permissions : Contacts (identifier vos proches), Filtrage (bloquer), Journal d\'appels (nettoyage), Notifications (alertes) et Internet (synchro ARCEP).\n• Conservation : suppression automatique après 90 jours, ou à tout moment via « Vider » et lors de la désinstallation.</string>
+    <string name="privacy_policy_content" translatable="false">Mise à jour : décembre 2026\n\nCall Blocker fonctionne localement sur votre appareil, sans suivi ni publicité.\n\n• Données locales : l\'historique des appels bloqués (numéro, date, mode et motif) reste sur votre téléphone dans une base chiffrée.\n• Zéro partage : aucun contact, appel ou numéro n\'est jamais envoyé sur Internet.\n• Synchro ARCEP (optionnelle) : télécharge uniquement le fichier public MAJNUM.csv (data.gouv.fr / arcep.fr) en HTTPS, à votre demande.\n• Permissions : Contacts (identifier vos proches), Filtrage (bloquer), Notifications (alertes) et Internet (synchro ARCEP).\n• Conservation : suppression automatique après 90 jours, ou à tout moment via « Vider » et lors de la désinstallation.</string>
     <string name="ok" translatable="false">OK</string>
 
     <!-- Notifications -->

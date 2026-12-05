@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Pure monochrome status bar notification icon with evenOdd phone cutout -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M 12,1.5 C 12.6,1.5 13.15,1.61 13.7,1.82 L 19.5,4.04 C 20.4,4.39 21.0,5.25 21.0,6.22 L 21.0,11.05 C 21.0,16.4 17.25,20.5 12.95,22.28 C 12.34,22.53 11.66,22.53 11.05,22.28 C 6.75,20.5 3.0,16.4 3.0,11.05 L 3.0,6.22 C 3.0,5.25 3.6,4.39 4.5,4.04 L 10.3,1.82 C 10.85,1.61 11.4,1.5 12,1.5 Z M 9.53,10.54 C 10.26,11.96 11.34,13.04 12.76,13.77 L 13.69,12.84 C 13.92,12.61 14.26,12.53 14.56,12.63 C 15.03,12.78 15.53,12.87 16.02,12.88 C 16.44,12.89 16.75,13.22 16.75,13.64 L 16.75,14.95 C 16.75,15.45 16.34,15.86 15.83,15.85 C 11.18,15.73 7.57,12.12 7.45,7.47 C 7.44,6.96 7.85,6.54 8.35,6.54 L 9.66,6.54 C 10.08,6.54 10.41,6.86 10.42,7.28 C 10.43,7.77 10.52,8.27 10.67,8.74 C 10.77,9.04 10.69,9.38 10.46,9.61 L 9.53,10.54 Z" />
+</vector>

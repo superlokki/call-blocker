@@ -82,7 +82,7 @@ call — routes to voicemail immediately, behavior varies by OEM/carrier).
   Keystore — key never leaves hardware-backed storage
 - **History management:** 90-day retention pruning on app launch, 200-call UI display cap for
   Compose performance
-- **Package:** namespace `com.example.callblocker`, applicationId `com.supernono.callblocker`
+- **Package:** namespace `com.example.callblocker`, applicationId `com.superlokki.callblocker`
 
 ## Conventions
 
